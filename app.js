@@ -100,22 +100,99 @@
   // PP.tela(id, { titulo, icone, grupo, resumo(): texto curto, abrir(corpo, acoes) -> fechar() opcional })
   PP.tela = function (id, def) { def.id = id; PP.views[id] = def; PP.grupos[def.grupo].push(id); };
 
-  var abaAtual = 'prod', fechando = null;
-  var NOMES = { prod: 'Produtividade', musica: 'Música', mais: 'Mais' };
+  var abaAtual = 'inicio', fechando = null;
+  var NOMES = { inicio: 'Início', prod: 'Produtividade', musica: 'Música', mais: 'Mais' };
+  var ICONE_ABA = { inicio: 'inicio', prod: 'prod', musica: 'musica', mais: 'mais' };
+  var FAV_PADRAO = ['afinador', 'metronomo', 'tarefas', 'pomodoro'];
+
+  PP.favoritos = function () { var f = store.get('favs', null); return Array.isArray(f) ? f : FAV_PADRAO.slice(); };
+  PP.alternarFav = function (id) {
+    var f = PP.favoritos(), i = f.indexOf(id); if (i >= 0) f.splice(i, 1); else f.push(id); store.set('favs', f); return i < 0;
+  };
+
+  function cartao(id, abaDaLista) {
+    var v = PP.views[id], sub = '';
+    try { sub = v.resumo ? v.resumo() : ''; } catch (e) {}
+    var fav = PP.favoritos().indexOf(id) >= 0;
+    var est = h('button', { class: 'estrela' + (fav ? ' on' : ''), 'aria-label': 'Favorito', onclick: function (e) {
+      e.stopPropagation(); var on = PP.alternarFav(id); est.classList.toggle('on', on); if (abaDaLista === 'inicio') desenharAba();
+    } }, PPT.icone('estrela', 18));
+    return h('div', { class: 'cartao', role: 'button', tabindex: 0, onclick: function () { location.hash = '#/' + id; } }, est, PPT.icone(v.icone, 30), v.titulo, h('small', {}, sub || ''));
+  }
+
+  function resumoDoDia() {
+    var hj = PP.hoje(), ev = store.get('agenda', []).filter(function (e) { return e.data === hj; }).sort(function (a, b) { return (a.hora || '') < (b.hora || '') ? -1 : 1; });
+    var ta = store.get('tarefas', []).filter(function (t) { return !t.feita && t.prazo && L.diasEntre(new Date(), L.paraData(t.prazo)) <= 0; });
+    var hs = store.get('habitos', []).filter(function (x) { return x.tipo !== 'evitar'; }), ms = store.get('habitos-marcas', {});
+    var feitos = hs.filter(function (x) { return (ms[x.id] || []).indexOf(hj) >= 0; }).length, pom = store.get('pomodoro-conta', {})[hj] || 0;
+    var box = h('div', {}, h('div', { class: 'resumo' },
+      h('div', {}, h('b', {}, ev.length), h('span', {}, 'compromissos')), h('div', {}, h('b', {}, ta.length), h('span', {}, 'tarefas vencendo')), h('div', {}, h('b', {}, hs.length ? feitos + '/' + hs.length : pom), h('span', {}, hs.length ? 'hábitos hoje' : 'focos hoje'))));
+    if (ev.length || ta.length) {
+      var p = h('div', { class: 'painel' }, h('h2', { class: 'sec' }, 'Hoje'));
+      ev.forEach(function (e) { p.appendChild(h('div', { class: 'linha-ac' }, PPT.icone('agenda', 18), (e.hora ? e.hora + ' ' : '') + e.titulo)); });
+      ta.forEach(function (t) { p.appendChild(h('div', { class: 'linha-ac ' + (/atras/.test(L.quandoPrazo(t.prazo, new Date())) ? 'atraso' : '') }, PPT.icone('tarefas', 18), t.texto)); });
+      box.appendChild(p);
+    }
+    return box;
+  }
+
+  function buscaGeral(q) {
+    q = q.trim().toLowerCase(); var out = h('div');
+    if (!q) return out;
+    var ach = [];
+    Object.keys(PP.views).forEach(function (id) { var v = PP.views[id]; if (v.titulo.toLowerCase().indexOf(q) >= 0) ach.push({ ic: v.icone, tx: v.titulo, sub: 'ferramenta', hash: '#/' + id }); });
+    store.get('cifras', []).forEach(function (c) { if ((c.titulo + ' ' + c.artista + ' ' + (c.tags || '')).toLowerCase().indexOf(q) >= 0) ach.push({ ic: 'cifras', tx: c.titulo, sub: 'cifra' + (c.artista ? ' · ' + c.artista : ''), hash: '#/cifras/' + c.id }); });
+    store.get('tarefas', []).forEach(function (t) { if (t.texto.toLowerCase().indexOf(q) >= 0) ach.push({ ic: 'tarefas', tx: t.texto, sub: 'tarefa' + (t.feita ? ' (concluída)' : ''), hash: '#/tarefas' }); });
+    store.get('notas', []).forEach(function (n) { if (n.texto.toLowerCase().indexOf(q) >= 0) ach.push({ ic: 'notas', tx: n.texto.slice(0, 70), sub: 'nota', hash: '#/notas' }); });
+    store.get('agenda', []).forEach(function (e) { if ((e.titulo + ' ' + (e.local || '')).toLowerCase().indexOf(q) >= 0) ach.push({ ic: 'agenda', tx: e.titulo, sub: 'agenda · ' + e.data, hash: '#/agenda' }); });
+    if (!ach.length) out.appendChild(h('div', { class: 'vazio' }, 'Nada encontrado para "' + q + '".'));
+    ach.slice(0, 30).forEach(function (r) {
+      out.appendChild(h('div', { class: 'item', onclick: function () { location.hash = r.hash; } }, PPT.icone(r.ic, 22), h('div', { class: 'tx' }, h('b', {}, r.tx), h('div', { class: 'sub' }, r.sub))));
+    });
+    return out;
+  }
 
   function desenharAba() {
     var tela = document.getElementById('tela'); tela.textContent = '';
     Array.prototype.forEach.call(document.querySelectorAll('#abas button'), function (b) { b.classList.toggle('on', b.getAttribute('data-aba') === abaAtual); });
-    tela.appendChild(h('div', { class: 'titulo-app' }, h('b', {}, 'P PROJECT'), h('small', {}, NOMES[abaAtual])));
-    var g = h('div', { class: 'grade' });
-    PP.grupos[abaAtual].forEach(function (id) {
-      var v = PP.views[id], sub = '';
-      try { sub = v.resumo ? v.resumo() : ''; } catch (e) {}
-      g.appendChild(h('button', { class: 'cartao', onclick: function () { location.hash = '#/' + id; } }, h('span', { class: 'ic' }, v.icone), v.titulo, h('small', {}, sub || '')));
-    });
-    tela.appendChild(g);
-    if (abaAtual === 'prod') { var ag = PP.painelHoje && PP.painelHoje(); if (ag) tela.appendChild(ag); }
+    var d = new Date(), dias = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    tela.appendChild(h('div', { class: 'topo' }, h('img', { src: 'icons/icon-192.png', alt: '' }), h('div', {}, h('b', {}, 'P PROJECT'), h('small', {}, abaAtual === 'inicio' ? dias[d.getDay()] + ', ' + d.getDate() + ' ' + meses[d.getMonth()] : NOMES[abaAtual]))));
+    if (abaAtual === 'inicio') {
+      var resultados = h('div'), busca = h('input', { type: 'search', placeholder: 'Buscar ferramentas, cifras, tarefas, notas…', enterkeyhint: 'search' }), corpo = h('div');
+      busca.addEventListener('input', function () { var q = busca.value; corpo.hidden = !!q.trim(); resultados.replaceWith(resultados = buscaGeral(q)); });
+      tela.appendChild(h('div', { class: 'busca' }, PPT.icone('busca', 20), busca)); tela.appendChild(resultados); tela.appendChild(corpo);
+      corpo.appendChild(resumoDoDia());
+      var fv = PP.favoritos().filter(function (id) { return PP.views[id]; });
+      corpo.appendChild(h('h2', { class: 'sec' }, 'Favoritos'));
+      if (fv.length) { var g = h('div', { class: 'grade' }); fv.forEach(function (id) { g.appendChild(cartao(id, 'inicio')); }); corpo.appendChild(g); }
+      else corpo.appendChild(h('div', { class: 'vazio' }, 'Toque na estrela de uma ferramenta para fixar aqui.'));
+      return;
+    }
+    var gr = h('div', { class: 'grade' });
+    PP.grupos[abaAtual].forEach(function (id) { gr.appendChild(cartao(id, abaAtual)); });
+    tela.appendChild(gr);
   }
+
+  // ---------- alarmes e lembretes ----------
+  // Um app instalado pelo navegador nao consegue tocar alarme sozinho com o app fechado.
+  // Entao o P Project entrega o aviso para o Relogio e para a Agenda do celular, que tocam mesmo fechados.
+  PP.abrirExterno = function (url) { try { location.href = url; } catch (e) { PP.aviso('Não consegui abrir.'); } };
+  PP.timerRelogio = function (segundos, msg) { PP.abrirExterno(L.intentTimer(segundos, msg)); PP.aviso('Abrindo o Relógio do celular…'); };
+  PP.lembrar = function (o) {   // { titulo, data, hora }
+    var data = o.data || PP.hoje(), hora = h('input', { type: 'time', value: o.hora || '09:00' }), info = h('div', { class: 'mut peq', style: 'margin-top:8px' });
+    var bAl = h('button', { class: 'b pri', onclick: function () {
+      var p = hora.value.split(':'); PP.abrirExterno(L.intentAlarme(+p[0], +p[1], o.titulo)); PP.aviso('Abrindo o Relógio do celular…');
+    } }, '⏰ Alarme no Relógio do celular');
+    var bAg = h('button', { class: 'b', onclick: function () { window.open(L.linkAgenda(o.titulo, data, hora.value, o.duracao || 30, 'Criado no P Project'), '_blank'); } }, '📅 Lembrete no Google Agenda');
+    function conferir() {
+      var dt = new Date(data + 'T' + (hora.value || '09:00') + ':00'), dif = dt - new Date(), ok = dif > 0 && dif <= 86400000;
+      bAl.disabled = !ok; info.textContent = ok ? 'O Relógio e a Agenda do celular tocam mesmo com o app fechado.' : 'O alarme do Relógio só vale para as próximas 24 horas. Para outra data, use o lembrete na Agenda.';
+    }
+    hora.addEventListener('input', conferir);
+    var m = PP.modal([h('h2', { class: 'sec' }, 'Avisar-me'), h('div', {}, h('b', {}, o.titulo), h('div', { class: 'mut peq' }, data.split('-').reverse().join('/'))), h('label', { class: 'l' }, 'Horário'), hora,
+      h('div', { class: 'col', style: 'margin-top:12px' }, bAl, bAg, h('button', { class: 'b', onclick: function () { PP.abrirExterno(L.intentMostrarAlarmes); } }, 'Ver alarmes do Relógio'), h('button', { class: 'b', onclick: function () { m.fechar(); } }, 'Fechar')), info]);
+    conferir();
+  };
 
   function fecharVista() {
     var f = fechando; fechando = null; if (f) { try { f(); } catch (e) {} }
@@ -136,7 +213,9 @@
   PP.voltar = function () { if (location.hash) history.back(); };
 
   PP.iniciar = function () {
-    var ultima = store.get('aba', 'prod'); if (NOMES[ultima]) abaAtual = ultima;
+    var ultima = store.get('aba', 'inicio'); if (NOMES[ultima]) abaAtual = ultima;
+    var nav = document.getElementById('abas'); nav.textContent = '';
+    Object.keys(NOMES).forEach(function (k) { nav.appendChild(h('button', { 'data-aba': k }, PPT.icone(ICONE_ABA[k], 24), NOMES[k])); });
     Array.prototype.forEach.call(document.querySelectorAll('#abas button'), function (b) {
       b.addEventListener('click', function () { abaAtual = b.getAttribute('data-aba'); store.set('aba', abaAtual); if (location.hash) { location.hash = ''; } else desenharAba(); });
     });

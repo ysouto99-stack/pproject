@@ -7,7 +7,7 @@
 
   // ================= METRONOMO =================
   PP.tela('metronomo', {
-    grupo: 'musica', icone: '🎼', titulo: 'Metrônomo', resumo: function () { return (store.get('metronomo', {}).bpm || 100) + ' BPM'; },
+    grupo: 'musica', icone: 'metronomo', titulo: 'Metrônomo', resumo: function () { return (store.get('metronomo', {}).bpm || 100) + ' BPM'; },
     abrir: function (el) {
       var c0 = Object.assign({ bpm: 100, num: 4, den: 4, sub: false }, store.get('metronomo', {}));
       var bpm = c0.bpm, num = c0.num, den = c0.den, sub = c0.sub, tocando = false, tap = new L.Tap();
@@ -66,10 +66,10 @@
     [1, 2, 3, 4].forEach(function (k, i) { var o = c.createOscillator(), gg = c.createGain(); o.frequency.value = freq * k; gg.gain.value = [1, .5, .3, .15][i] / 2; o.connect(gg); gg.connect(g); o.start(t); o.stop(t + seg + 0.05); });
   }
   PP.tela('afinador', {
-    grupo: 'musica', icone: '🎸', titulo: 'Afinador', resumo: function () { return ''; },
+    grupo: 'musica', icone: 'afinador', titulo: 'Afinador', resumo: function () { return ''; },
     abrir: function (el) {
-      var cfg = Object.assign({ a4: 440, sel: 'Violão / Guitarra|Padrão' }, store.get('afinador', {}));
-      var lista = afinacoes(), afin = lista[0], fixa = -1, stream = null, ac = null, an = null, timer = 0, recentes = [], ultimo = 0;
+      var cfg = Object.assign({ a4: 440, sel: 'Violão / Guitarra|Padrão', modo: 'guiado' }, store.get('afinador', {}));
+      var lista = afinacoes(), afin = lista[0], fixa = -1, stream = null, ac = null, an = null, timer = 0, recentes = [], ultimo = 0, guia = null, mudoAte = 0;
       var sel = h('select'), a4 = h('input', { type: 'number', min: 415, max: 466, value: cfg.a4 }), nota = h('div', { class: 'nota-grande' }, '–'), info = h('div', { class: 'centro mut', style: 'min-height:22px' }),
         pont = h('div', { class: 'ponteiro' }), cents = h('div', { class: 'centro', style: 'font-weight:700;min-height:24px' }), cordas = h('div', { class: 'bolas' }), msg = h('div', { class: 'centro mut peq', style: 'margin:8px 0' }), liga = h('button', { class: 'b pri', style: 'width:100%;min-height:52px' }, '🎤 Ligar microfone');
       function popular() {
@@ -78,14 +78,35 @@
         Object.keys(grupos).forEach(function (k) { sel.appendChild(grupos[k]); });
         var i = lista.findIndex(function (a) { return a.inst + '|' + a.nome === cfg.sel; }); sel.value = i >= 0 ? i : 0; escolher();
       }
-      function escolher() { afin = lista[+sel.value] || lista[0]; cfg.sel = afin.inst + '|' + afin.nome; fixa = -1; desenharCordas(); mostrar(null); salvar(); delBtn.disabled = !afin.propria; }
-      function salvar() { store.set('afinador', { a4: +a4.value || 440, sel: cfg.sel }); }
+      function guiado() { return cfg.modo === 'guiado' && afin.cordas.length > 0; }
+      function novaGuia() { guia = guiado() ? new L.Guia(afin.cordas.length, 5, 1000) : null; }
+      function escolher() { afin = lista[+sel.value] || lista[0]; cfg.sel = afin.inst + '|' + afin.nome; fixa = -1; novaGuia(); desenharCordas(); mostrar(null); salvar(); delBtn.disabled = !afin.propria; painelGuia(); }
+      function salvar() { store.set('afinador', { a4: +a4.value || 440, sel: cfg.sel, modo: cfg.modo }); }
       function desenharCordas() {
         cordas.textContent = '';
-        afin.cordas.forEach(function (m, i) { cordas.appendChild(h('button', { class: 'bola' + (fixa === i ? ' fix' : ''), 'data-corda': i, onclick: function () { fixa = fixa === i ? -1 : i; if (fixa >= 0) tom(N.freq(m, +a4.value || 440), 2.5); desenharCordas(); } }, N.semOitava(m))); });
+        afin.cordas.forEach(function (m, i) {
+          var feita = guia && guia.feitas[i], atual = guia ? (!guia.pronto() && guia.idx === i) : fixa === i;
+          cordas.appendChild(h('button', { class: 'bola' + (atual ? ' fix' : '') + (feita ? ' ok' : ''), 'data-corda': i, 'aria-label': 'Corda ' + L.numeroCorda(i, afin.cordas.length), onclick: function () {
+            if (guia) { guia.ir(i); desenharCordas(); painelGuia(); ouvir(); return; }
+            fixa = fixa === i ? -1 : i; if (fixa >= 0) ouvir(i); desenharCordas(); } }, feita ? '✓' : N.semOitava(m)));
+        });
         if (!afin.cordas.length) cordas.appendChild(h('div', { class: 'mut peq' }, 'Modo cromático: mostra qualquer nota.'));
       }
+function ouvir(i) {
+        if (i == null) i = guia ? Math.min(guia.idx, afin.cordas.length - 1) : (fixa >= 0 ? fixa : (lastR && lastR.corda >= 0 ? lastR.corda : 0));
+        mudoAte = Date.now() + 2800; recentes = []; tom(N.freq(afin.cordas[i], +a4.value || 440), 2.5);
+      }
+      var lastR = null, guiaBox = h('div', { class: 'painel', hidden: true }), gTit = h('div', { style: 'font-weight:700' }), gSub = h('div', { class: 'mut peq' }), gBar = h('div', { class: 'progresso' }, h('div'));
+      function painelGuia() {
+        guiaBox.hidden = !guia; if (!guia) return;
+        if (guia.pronto()) { gTit.textContent = '🎸 Instrumento afinado!'; gSub.textContent = 'Todas as ' + afin.cordas.length + ' cordas ok. Dê uma tocada em acordes para conferir.'; gBar.firstChild.style.width = '100%'; return; }
+        var i = guia.idx, n = afin.cordas.length;
+        gTit.textContent = 'Corda ' + L.numeroCorda(i, n) + ' · ' + N.nome(afin.cordas[i]) + '  (' + (i + 1) + ' de ' + n + ')';
+        gSub.textContent = stream ? 'Toque só esta corda, solta, e deixe soar. Ao ficar verde por 1 segundo, passo para a próxima.' : 'Ligue o microfone para começar. Você também pode tocar "Ouvir nota" para escutar a referência.';
+        gBar.firstChild.style.width = Math.round(guia.progresso(Date.now()) * 100) + '%';
+      }
       function mostrar(r) {
+        lastR = r;
         var ok = r && Math.abs(r.cents) <= 5;
         nota.textContent = r ? N.semOitava(r.midi) : '–'; nota.style.color = r ? (ok ? 'var(--ok)' : 'var(--or)') : '';
         pont.style.left = (r ? 50 + Math.max(-50, Math.min(50, r.cents)) : 50) + '%'; pont.style.background = r ? (ok ? 'var(--ok)' : 'var(--or)') : 'var(--mut)';
@@ -95,12 +116,23 @@
       }
       function ciclo() {
         var buf = new Float32Array(4096); an.getFloatTimeDomainData(buf);
-        var f = 0; if (L.rms(buf) > 0.012) f = L.detectar(buf, ac.sampleRate, 30, 1300);
+        if (Date.now() < mudoAte) return;   // nao escuta enquanto toca a nota de referencia
+        var f = 0, agora = Date.now(); if (L.rms(buf) > 0.012) f = L.detectar(buf, ac.sampleRate, 30, 1300);
         if (f > 0) {
           recentes.push(f); if (recentes.length > 3) recentes.shift();
-          var m = recentes.slice().sort(function (a, b) { return a - b; })[recentes.length >> 1];
-          mostrar(L.resolver(m, afin, +a4.value || 440, fixa)); ultimo = Date.now();
-        } else if (Date.now() - ultimo > 700) { recentes = []; mostrar(null); }
+          var m = recentes.slice().sort(function (a, b) { return a - b; })[recentes.length >> 1], a4v = +a4.value || 440;
+          if (guia && !guia.pronto()) {
+            var livre = L.resolver(m, afin, a4v, -1), alvo = L.resolver(m, afin, a4v, guia.idx);
+            if (livre.corda !== guia.idx && Math.abs(livre.cents) <= 35) {   // tocou outra corda
+              mostrar(livre); guia.alimentar(null, agora); info.textContent = 'Isso soa como a corda ' + L.numeroCorda(livre.corda, afin.cordas.length) + ' (' + N.nome(livre.midi) + '). Toque a corda ' + L.numeroCorda(guia.idx, afin.cordas.length) + '.';
+            } else {
+              mostrar(alvo); var ev = guia.alimentar(alvo.cents, agora);
+              if (ev === 'afinada') { try { if (navigator.vibrate) navigator.vibrate(120); } catch (e) {} desenharCordas(); recentes = []; mudoAte = Date.now() + 700; }
+            }
+            painelGuia();
+          } else mostrar(L.resolver(m, afin, a4v, fixa));
+          ultimo = agora;
+        } else if (agora - ultimo > 700) { recentes = []; if (guia) { guia.alimentar(null, agora); painelGuia(); } mostrar(null); }
       }
       function ligar() {
         if (stream) { desligar(); return; }
@@ -111,7 +143,7 @@
         }, function (e) { msg.textContent = (e && e.name === 'NotAllowedError') ? 'Permissão do microfone negada. Libere em Configurações do navegador > Permissões do site > Microfone.' : 'Não consegui abrir o microfone (' + (e && e.name) + ').'; });
       }
       function desligar() { clearInterval(timer); if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; liga.textContent = '🎤 Ligar microfone'; msg.textContent = ''; mostrar(null); PP.manterTela(false); }
-      liga.onclick = ligar; sel.onchange = escolher; a4.oninput = salvar;
+      liga.onclick = function () { ligar(); setTimeout(painelGuia, 400); }; sel.onchange = escolher; a4.oninput = salvar;
       var delBtn = h('button', { class: 'b peq perigo', onclick: function () {
         PP.confirmar('Excluir a afinação "' + afin.nome + '"?', function () { store.set('afinacoes-custom', store.get('afinacoes-custom', []).filter(function (a) { return !(a.nome === afin.nome && (a.inst || 'Minhas afinações') === afin.inst); })); cfg.sel = ''; popular(); }, 'Excluir'); } }, 'Excluir');
       function nova() {
@@ -125,10 +157,18 @@
           } }, 'Salvar')))]);
       }
       el.appendChild(h('div', { class: 'lin' }, sel, h('div', { class: 'fixo', style: 'width:92px' }, a4), h('span', { class: 'fixo mut peq' }, 'Hz')));
+var bAuto = h('button', { class: 'b' }, 'Automático'), bGui = h('button', { class: 'b' }, 'Guiado (corda a corda)');
+      function marcarModo() { bAuto.classList.toggle('pri', cfg.modo !== 'guiado'); bGui.classList.toggle('pri', cfg.modo === 'guiado'); }
+      bAuto.onclick = function () { cfg.modo = 'auto'; marcarModo(); escolher(); }; bGui.onclick = function () { cfg.modo = 'guiado'; marcarModo(); escolher(); };
+      marcarModo();
+      el.appendChild(h('div', { class: 'lin', style: 'margin-top:8px' }, bAuto, bGui));
       el.appendChild(h('div', { class: 'lin', style: 'margin-top:8px' }, h('button', { class: 'b peq', onclick: nova }, '+ Nova afinação'), delBtn));
       el.appendChild(h('div', { class: 'painel', style: 'margin-top:12px' }, nota, info, h('div', { class: 'medidor' }, h('div', { class: 'zona' }), pont), cents));
-      el.appendChild(cordas); el.appendChild(msg); el.appendChild(liga);
-      el.appendChild(h('p', { class: 'mut peq centro' }, 'Toque numa bolinha para fixar a corda e ouvir a nota de referência (toque de novo para voltar ao automático). Sem fixar, o afinador descobre sozinho qual corda você tocou.'));
+      guiaBox.appendChild(gTit); guiaBox.appendChild(gSub); guiaBox.appendChild(gBar);
+      guiaBox.appendChild(h('div', { class: 'lin' }, h('button', { class: 'b peq', onclick: function () { ouvir(); } }, '🔊 Ouvir nota'), h('button', { class: 'b peq', onclick: function () { if (guia) { guia.pular(); desenharCordas(); painelGuia(); } } }, 'Pular'),
+        h('button', { class: 'b peq', onclick: function () { if (guia) { guia.reiniciar(); desenharCordas(); painelGuia(); } } }, 'Reiniciar')));
+      el.appendChild(guiaBox); el.appendChild(cordas); el.appendChild(msg); el.appendChild(liga);
+      el.appendChild(h('p', { class: 'mut peq centro' }, 'No modo Guiado o app leva você de corda em corda e confere cada uma. No modo Automático ele descobre sozinho qual corda você tocou; toque numa bolinha para fixar uma corda e ouvir a nota de referência.'));
       popular();
       return function () { desligar(); };
     }
@@ -142,7 +182,7 @@
   };
   function titDe(nome) { return nome.replace(/\.[^.]+$/, '').trim(); }
   PP.tela('cifras', {
-    grupo: 'musica', icone: '📖', titulo: 'Pasta de cifras',
+    grupo: 'musica', icone: 'cifras', titulo: 'Pasta de cifras',
     resumo: function () { var n = cifras.todas().length; return n ? n + (n === 1 ? ' cifra' : ' cifras') : ''; },
     abrir: function (el, acoes) {
       if (PP.arg) return leitor(el, acoes, PP.arg);

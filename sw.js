@@ -1,6 +1,6 @@
 // Guarda os arquivos para o app abrir sem internet. Troque a versao quando atualizar o app.
-var VERSAO = 'pp-v1';
-var ARQ = ['./', 'index.html', 'style.css', 'logic.js', 'app.js', 'prod.js', 'musica.js', 'mais.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+var VERSAO = 'pp-v2';
+var ARQ = ['./', 'index.html', 'style.css', 'logic.js', 'tema.js', 'app.js', 'prod.js', 'musica.js', 'mais.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(VERSAO).then(function (c) { return c.addAll(ARQ); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== VERSAO; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));

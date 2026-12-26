@@ -1,39 +1,37 @@
-P PROJECT (CELULAR) - versao 1
+P PROJECT (CELULAR) - versao 2
 ==============================
-App para Android (funciona tambem no iPhone) com:
-  MUSICA: metronomo, afinador (microfone, varias afinacoes como Drop D) e pasta de cifras
-          (transposicao de tom, rolagem automatica, favoritas, etiquetas, importar .txt).
-  PRODUTIVIDADE: tarefas, agenda (importa .ics), habitos, treino com grafico, diario rapido,
-          Pomodoro e cronometro, contagem regressiva, anotacoes, calculadora e conversor.
-  MAIS: backup dos dados (com senha opcional) e instrucoes de instalacao.
+NOVIDADES DA VERSAO 2
+  - AFINADOR GUIADO corda a corda: escolha o instrumento/afinacao (ex.: Drop D), ligue o microfone e
+    o app leva voce da corda 6 a corda 1. Cada corda fica verde, vale quando ficar afinada por 1 segundo
+    e o app passa para a proxima. Se tocar a corda errada ele avisa qual corda e. "Ouvir nota" toca a
+    referencia (o microfone fica mudo nesse momento). Ha tambem o modo Automatico.
+  - APARENCIA (Mais > Aparencia): temas prontos (Laranja, Hacker, Rock, Neon) e ajuste manual de cor de
+    destaque, cor de fundo, fonte (moderna, terminal ou rock), cantos, tamanho do texto e efeito de
+    terminal antigo (linhas de tela e brilho).
+  - INICIO: resumo do dia (compromissos, tarefas vencendo, habitos), busca geral (ferramentas, cifras,
+    tarefas, notas, agenda) e FAVORITOS (toque na estrela de qualquer ferramenta).
+  - ICONES desenhados no lugar dos emojis e visual reorganizado.
+  - ALARMES: o botao do relogio (⏰) na Agenda, nas Tarefas com prazo e na Contagem regressiva, e
+    "Timer no Relogio do celular" no Pomodoro, passam o aviso para o app Relogio e para o Google Agenda,
+    que tocam mesmo com o P Project fechado. (Um app instalado pelo navegador nao consegue tocar
+    alarme sozinho com o app fechado; por isso usamos o Relogio do proprio celular.)
 
-IMPORTANTE: o app precisa ficar hospedado num endereco https para o microfone (afinador) e a
-instalacao funcionarem. Abrir o arquivo index.html direto do celular NAO serve para isso.
-Hospedar de graca leva 2 minutos:
+COMO ATUALIZAR O QUE JA ESTA NO GITHUB
+  1. No repositorio, clique em Add file > Upload files.
+  2. Arraste o CONTEUDO desta pasta (todos os arquivos e a pasta icons) por cima. Mantenha o index.html
+     na raiz. Faca Commit changes.
+  3. Espere 1 a 2 minutos. Abra o app com internet uma vez para ele baixar a versao nova (o .apk faz
+     isso sozinho). Depois ele funciona offline.
 
-OPCAO A - Netlify Drop (mais facil, sem cadastro obrigatorio no inicio)
-  1. No computador, abra https://app.netlify.com/drop
-  2. Arraste a pasta "P Project celular" (descompactada) para a pagina.
-  3. Ele mostra um endereco https://algo.netlify.app . Abra esse endereco no Chrome do celular.
-
-OPCAO B - GitHub Pages
-  1. Crie um repositorio publico no GitHub e envie os arquivos desta pasta (index.html na raiz).
-  2. Em Settings > Pages, escolha a branch main e salve. O endereco aparece ali.
-
-INSTALAR NO CELULAR (Android / Chrome)
-  1. Abra o endereco no Chrome. 2. Menu (tres pontinhos) > "Instalar app".
-  3. O icone aparece na tela inicial; o app abre em tela cheia e funciona sem internet.
-  (iPhone: Safari > Compartilhar > "Adicionar a Tela de Inicio".)
+PRIMEIRA INSTALACAO (resumo)
+  Hospedar num endereco https (GitHub Pages ou Netlify) e abrir no Chrome do celular > Instalar app.
+  Para virar .apk: pwabuilder.com. Para tirar a barra de endereco do topo do .apk: arquivo
+  .well-known/assetlinks.json no repositorio <usuario>.github.io (veja as explicacoes no chat).
 
 SEUS DADOS
-  Ficam so no navegador do celular. Se limpar os dados do Chrome ou trocar de aparelho, somem.
-  Use Mais > Backup dos dados > "Salvar backup" de vez em quando. Esse arquivo restaura tudo.
-  Quem abrir o MESMO endereco em outro celular comeca vazio (nao ha sincronizacao).
+  Ficam so no navegador do celular. Use Mais > Backup dos dados de vez em quando.
+  O tema (cores e fonte) tambem entra no backup.
 
-LIMITES (nao testado em celular de verdade)
-  - Testei no Chrome do computador em tela de celular, com microfone simulado.
-  - O afinador depende do microfone do aparelho e de ambiente silencioso.
-  - O Pomodoro conta pelo relogio, mas o Android pode pausar o navegador com a tela apagada:
-    deixe o app aberto. O alarme toca e vibra quando o tempo acaba.
-  - Para virar um .apk de verdade depois, use o PWABuilder (pwabuilder.com) com o endereco
-    do app, ou peça ajuda para montarmos um projeto Android.
+NAO TESTADO EM CELULAR DE VERDADE
+  Testei no Chrome do computador, em tela de celular, com microfone simulado. Em especial os botoes de
+  alarme dependem do app Relogio/Agenda do seu celular: se algum nao abrir, me conte o que aconteceu.

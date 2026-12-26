@@ -213,9 +213,68 @@
     var t = UNIDADES[cat]; return v * t[de] / t[para];
   }
 
+
+  // ---------- afinador guiado (corda a corda) ----------
+  // alimenta com os cents da leitura (ou null se nao ha som); corda conta como afinada
+  // depois de ficar dentro de +-tol cents por "seg" milissegundos seguidos.
+  function Guia(n, tol, seg) { this.n = n; this.tol = tol == null ? 5 : tol; this.seg = seg || 1000; this.feitas = []; for (var i = 0; i < n; i++) this.feitas.push(false); this.idx = 0; this.desde = 0; }
+  Guia.prototype.pronto = function () { return this.idx >= this.n; };
+  Guia.prototype.reiniciar = function () { for (var i = 0; i < this.n; i++) this.feitas[i] = false; this.idx = 0; this.desde = 0; };
+  Guia.prototype.pular = function () { this.desde = 0; if (this.idx < this.n) this.idx++; };
+  Guia.prototype.ir = function (i) { if (i >= 0 && i < this.n) { this.idx = i; this.desde = 0; this.feitas[i] = false; } };
+  // devolve 'afinada' quando a corda atual acaba de ser concluida
+  Guia.prototype.alimentar = function (cents, agora) {
+    if (this.pronto()) return null;
+    if (cents == null || Math.abs(cents) > this.tol) { this.desde = 0; return null; }
+    if (!this.desde) this.desde = agora;
+    if (agora - this.desde >= this.seg) { this.feitas[this.idx] = true; this.idx++; this.desde = 0; return 'afinada'; }
+    return null;
+  };
+  Guia.prototype.progresso = function (agora) { return this.desde ? Math.min(1, (agora - this.desde) / this.seg) : 0; };
+  // numero da corda como o musico fala: a mais aguda e a 1
+  function numeroCorda(i, total) { return total - i; }
+
+  // ---------- alarme e lembretes ----------
+  function enc(s) { return encodeURIComponent(s); }
+  function intentAlarme(hora, min, msg) {
+    return 'intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR=' + (hora | 0) + ';i.android.intent.extra.alarm.MINUTES=' + (min | 0) +
+      ';S.android.intent.extra.alarm.MESSAGE=' + enc(msg || 'P Project') + ';end';
+  }
+  function intentTimer(segundos, msg) {
+    return 'intent:#Intent;action=android.intent.action.SET_TIMER;i.android.intent.extra.alarm.LENGTH=' + Math.max(1, Math.round(segundos)) +
+      ';S.android.intent.extra.alarm.MESSAGE=' + enc(msg || 'P Project') + ';end';
+  }
+  var intentMostrarAlarmes = 'intent:#Intent;action=android.intent.action.SHOW_ALARMS;end';
+  // data 'AAAA-MM-DD', hora 'HH:MM' (ou ''), duracao em minutos; sem hora vira evento de dia inteiro
+  function linkAgenda(titulo, data, hora, duracaoMin, detalhes) {
+    var d = String(data).replace(/-/g, ''), datas;
+    if (hora) {
+      var ini = new Date(+data.slice(0, 4), +data.slice(5, 7) - 1, +data.slice(8, 10), +hora.slice(0, 2), +hora.slice(3, 5)), fim = new Date(ini.getTime() + (duracaoMin || 30) * 60000);
+      var f = function (x) { return x.getFullYear() + pad(x.getMonth() + 1) + pad(x.getDate()) + 'T' + pad(x.getHours()) + pad(x.getMinutes()) + '00'; };
+      datas = f(ini) + '/' + f(fim);
+    } else {
+      var p = paraData(data), q = new Date(p.getTime()); q.setDate(q.getDate() + 1);
+      datas = d + '/' + dia(q).replace(/-/g, '');
+    }
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + enc(titulo) + '&dates=' + datas + (detalhes ? '&details=' + enc(detalhes) : '');
+  }
+
+  // ---------- cores (aparencia) ----------
+  function hexParaRgb(h) { var m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return null; var n = parseInt(m[1], 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function luminancia(h) { var c = hexParaRgb(h); if (!c) return 0; var l = c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; }
+  function contraste(a, b) { var x = luminancia(a), y = luminancia(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  var TEMAS = {
+    laranja: { nome: 'Laranja', acento: '#ff7a00', fundo: '#151515', fonte: 'sans', raio: 14, crt: false },
+    hacker: { nome: 'Hacker', acento: '#00ff66', fundo: '#050a06', fonte: 'mono', raio: 3, crt: true },
+    rock: { nome: 'Rock', acento: '#e11d2e', fundo: '#0b0b0b', fonte: 'rock', raio: 4, crt: false },
+    neon: { nome: 'Neon', acento: '#22e5ff', fundo: '#0a0a18', fonte: 'sans', raio: 10, crt: false }
+  };
+
   var api = { Notas: Notas, AFINACOES: AFINACOES, parseAfinacao: A, resolver: resolver, rms: rms, detectar: detectar,
     ehAcorde: ehAcorde, linhaDeAcordes: linhaDeAcordes, transpor: transpor, transporAcorde: transporAcorde, Tap: Tap,
     dia: dia, paraData: paraData, diasEntre: diasEntre, quandoPrazo: quandoPrazo, sequencia: sequencia, lerIcs: lerIcs,
-    calcular: calcular, converter: converter, UNIDADES: UNIDADES };
+    calcular: calcular, converter: converter, UNIDADES: UNIDADES,
+    Guia: Guia, numeroCorda: numeroCorda, intentAlarme: intentAlarme, intentTimer: intentTimer, intentMostrarAlarmes: intentMostrarAlarmes, linkAgenda: linkAgenda,
+    hexParaRgb: hexParaRgb, luminancia: luminancia, contraste: contraste, TEMAS: TEMAS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PPL = api;
 })(typeof self !== 'undefined' ? self : this);
