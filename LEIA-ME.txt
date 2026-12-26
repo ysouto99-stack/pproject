@@ -1,0 +1,39 @@
+P PROJECT (CELULAR) - versao 1
+==============================
+App para Android (funciona tambem no iPhone) com:
+  MUSICA: metronomo, afinador (microfone, varias afinacoes como Drop D) e pasta de cifras
+          (transposicao de tom, rolagem automatica, favoritas, etiquetas, importar .txt).
+  PRODUTIVIDADE: tarefas, agenda (importa .ics), habitos, treino com grafico, diario rapido,
+          Pomodoro e cronometro, contagem regressiva, anotacoes, calculadora e conversor.
+  MAIS: backup dos dados (com senha opcional) e instrucoes de instalacao.
+
+IMPORTANTE: o app precisa ficar hospedado num endereco https para o microfone (afinador) e a
+instalacao funcionarem. Abrir o arquivo index.html direto do celular NAO serve para isso.
+Hospedar de graca leva 2 minutos:
+
+OPCAO A - Netlify Drop (mais facil, sem cadastro obrigatorio no inicio)
+  1. No computador, abra https://app.netlify.com/drop
+  2. Arraste a pasta "P Project celular" (descompactada) para a pagina.
+  3. Ele mostra um endereco https://algo.netlify.app . Abra esse endereco no Chrome do celular.
+
+OPCAO B - GitHub Pages
+  1. Crie um repositorio publico no GitHub e envie os arquivos desta pasta (index.html na raiz).
+  2. Em Settings > Pages, escolha a branch main e salve. O endereco aparece ali.
+
+INSTALAR NO CELULAR (Android / Chrome)
+  1. Abra o endereco no Chrome. 2. Menu (tres pontinhos) > "Instalar app".
+  3. O icone aparece na tela inicial; o app abre em tela cheia e funciona sem internet.
+  (iPhone: Safari > Compartilhar > "Adicionar a Tela de Inicio".)
+
+SEUS DADOS
+  Ficam so no navegador do celular. Se limpar os dados do Chrome ou trocar de aparelho, somem.
+  Use Mais > Backup dos dados > "Salvar backup" de vez em quando. Esse arquivo restaura tudo.
+  Quem abrir o MESMO endereco em outro celular comeca vazio (nao ha sincronizacao).
+
+LIMITES (nao testado em celular de verdade)
+  - Testei no Chrome do computador em tela de celular, com microfone simulado.
+  - O afinador depende do microfone do aparelho e de ambiente silencioso.
+  - O Pomodoro conta pelo relogio, mas o Android pode pausar o navegador com a tela apagada:
+    deixe o app aberto. O alarme toca e vibra quando o tempo acaba.
+  - Para virar um .apk de verdade depois, use o PWABuilder (pwabuilder.com) com o endereco
+    do app, ou peça ajuda para montarmos um projeto Android.

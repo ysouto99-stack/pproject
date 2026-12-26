@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>P Project</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#151515">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <main id="tela"></main>
+  <nav id="abas">
+    <button data-aba="prod"><span>✅</span>Produtividade</button>
+    <button data-aba="musica"><span>🎵</span>Música</button>
+    <button data-aba="mais"><span>⚙️</span>Mais</button>
+  </nav>
+  <section id="vista" hidden>
+    <header><button id="voltar" aria-label="Voltar">←</button><h1 id="vista-titulo"></h1><div id="vista-acoes"></div></header>
+    <div id="vista-corpo"></div>
+  </section>
+  <div id="toast" hidden></div>
+</div>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+<script src="prod.js"></script>
+<script src="musica.js"></script>
+<script src="mais.js"></script>
+<script>PP.iniciar();</script>
+</body>
+</html>
