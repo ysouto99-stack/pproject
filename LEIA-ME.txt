@@ -1,37 +1,66 @@
-P PROJECT (CELULAR) - versao 2
+P PROJECT (CELULAR) - versao 3
 ==============================
-NOVIDADES DA VERSAO 2
-  - AFINADOR GUIADO corda a corda: escolha o instrumento/afinacao (ex.: Drop D), ligue o microfone e
-    o app leva voce da corda 6 a corda 1. Cada corda fica verde, vale quando ficar afinada por 1 segundo
-    e o app passa para a proxima. Se tocar a corda errada ele avisa qual corda e. "Ouvir nota" toca a
-    referencia (o microfone fica mudo nesse momento). Ha tambem o modo Automatico.
-  - APARENCIA (Mais > Aparencia): temas prontos (Laranja, Hacker, Rock, Neon) e ajuste manual de cor de
-    destaque, cor de fundo, fonte (moderna, terminal ou rock), cantos, tamanho do texto e efeito de
-    terminal antigo (linhas de tela e brilho).
-  - INICIO: resumo do dia (compromissos, tarefas vencendo, habitos), busca geral (ferramentas, cifras,
-    tarefas, notas, agenda) e FAVORITOS (toque na estrela de qualquer ferramenta).
-  - ICONES desenhados no lugar dos emojis e visual reorganizado.
-  - ALARMES: o botao do relogio (⏰) na Agenda, nas Tarefas com prazo e na Contagem regressiva, e
-    "Timer no Relogio do celular" no Pomodoro, passam o aviso para o app Relogio e para o Google Agenda,
-    que tocam mesmo com o P Project fechado. (Um app instalado pelo navegador nao consegue tocar
-    alarme sozinho com o app fechado; por isso usamos o Relogio do proprio celular.)
+
+NOVIDADES DA VERSAO 3
+  - TEMPO (Produtividade > Tempo): tres abas - Alarme, Cronometro e Timer. O Pomodoro agora e so Pomodoro.
+    Alarme e timer sao enviados para o app Relogio do celular, que toca mesmo com o P Project fechado.
+    Na aba Timer ha tambem o "Timer de carga": voce diz em quantos minutos o celular costuma carregar
+    e o Relogio avisa quando passar esse tempo.
+  - ARQUIVOS (nova aba): pasta Psicologia (toque no + para criar uma materia), Documentos e Geral.
+    Dentro de cada pasta: + para criar subpastas, guardar arquivos do celular ou salvar links do Drive.
+    Busca por nome (na pasta, na aba e na busca geral do Inicio). Renomear, mover e apagar pelo botao dos tres pontos.
+  - EFEITOS (Mais > Efeitos visuais): chuva de caracteres (Matrix), linhas de monitor antigo (CRT), glitch nos
+    titulos, tela piscando, ruido de filme, vinheta, brilho neon, varredura, cursor piscando e abertura estilo
+    boot. Cada um liga/desliga e tem intensidade. Ha um botao "Desligar todos".
+  - APARENCIA: 10 temas (novos: Matrix, Ambar, Terminal Linux, Prompt de comando, Synthwave, Papel), 9 fontes
+    novas guardadas dentro do app (funcionam sem internet), fonte separada para os titulos, letras
+    maiusculas/normais e "estilo de terminal" (prompt nos titulos e lista em linhas).
+  - TERMINAL (Mais > Terminal, ou o botao >_ no Inicio): digite "ajuda". Exemplos: tarefa add comprar caderno,
+    nota ideia, buscar luria, ls, cd psicologia, abrir afinador, timer 25, alarme 7:30, tema matrix,
+    efeito glitch 70.
 
 COMO ATUALIZAR O QUE JA ESTA NO GITHUB
   1. No repositorio, clique em Add file > Upload files.
-  2. Arraste o CONTEUDO desta pasta (todos os arquivos e a pasta icons) por cima. Mantenha o index.html
+  2. Arraste o CONTEUDO desta pasta: todos os arquivos E as pastas "icons" e "fontes". Mantenha o index.html
      na raiz. Faca Commit changes.
-  3. Espere 1 a 2 minutos. Abra o app com internet uma vez para ele baixar a versao nova (o .apk faz
-     isso sozinho). Depois ele funciona offline.
+  3. Espere 1 a 2 minutos. Abra o app com internet uma vez, feche e abra de novo (o app baixa a versao nova
+     na primeira vez e usa na segunda). Confira em Mais > Sobre: tem que dizer "versao 3".
 
-PRIMEIRA INSTALACAO (resumo)
-  Hospedar num endereco https (GitHub Pages ou Netlify) e abrir no Chrome do celular > Instalar app.
-  Para virar .apk: pwabuilder.com. Para tirar a barra de endereco do topo do .apk: arquivo
-  .well-known/assetlinks.json no repositorio <usuario>.github.io (veja as explicacoes no chat).
+ALARME DE BATERIA CHEIA (100% ou a % que voce quiser) - fora do P Project
+  Um app instalado pelo navegador nao consegue tocar alarme com ele fechado, entao use o MacroDroid (gratis):
+  1. Instale o MacroDroid na Play Store e permita o que ele pedir.
+  2. Adicionar macro > Gatilho > Bateria/Energia > Nivel da bateria > escolha "maior ou igual" e a % (ex.: 100).
+  3. Acao > Alarme/Notificacao > "Tocar alarme" (ou "Tocar som") ou "Exibir notificacao com som".
+  4. Restricao (opcional): so se estiver carregando.
+  5. Em Configuracoes do Android, deixe o MacroDroid sem economia de bateria, senao o sistema pode fecha-lo.
+
+LIMITES (sinceros)
+  - Arquivos guardados no aparelho ficam presos ao app: se voce limpar os dados do app ou desinstalar, eles somem.
+    Faca o backup em Mais > Backup dos dados > "Salvar arquivos (.zip)". Para arquivos grandes, prefira salvar
+    so o link do Drive.
+  - PDF, Word e outros formatos nao abrem dentro do app (o Android nao deixa um app web mostrar PDF).
+    Ao tocar, o app abre a tela "Abrir com..." para voce escolher o leitor, ou baixa o arquivo.
+    Imagens e .txt abrem dentro do app.
+  - Efeitos de movimento gastam bateria (o da chuva de caracteres e o mais pesado). Se o seu Android estiver com
+    "remover animacoes" ligado, os efeitos ficam parados; em Efeitos ha uma opcao para animar mesmo assim.
+  - O timer, o cronometro e o Pomodoro dentro do app contam enquanto o app esta aberto. Para tocar com o app
+    fechado, mande para o Relogio (botao em cada tela).
+  - Mudar de tema troca tambem os efeitos para os do tema. Ajuste em Efeitos depois.
 
 SEUS DADOS
-  Ficam so no navegador do celular. Use Mais > Backup dos dados de vez em quando.
-  O tema (cores e fonte) tambem entra no backup.
+  Ficam so no celular. O backup JSON (Mais > Backup dos dados) guarda tarefas, notas, pastas, links, tema e
+  efeitos, mas NAO o conteudo dos arquivos; para esses use o zip de arquivos. Os dois backups restauram "por cima",
+  sem apagar o que ja existe nos arquivos.
+
+BARRA DE ENDERECO NO .APK
+  Se ainda aparecer, falta publicar o assetlinks.json em https://<seu-usuario>.github.io/.well-known/assetlinks.json
+  (repositorio com o nome <seu-usuario>.github.io; use o arquivo que veio no zip do PWABuilder). Depois desinstale
+  e instale o .apk de novo.
+
+FONTES
+  As fontes incluidas sao livres (OFL/Apache). Detalhes em fontes/LICENCAS.txt.
 
 NAO TESTADO EM CELULAR DE VERDADE
-  Testei no Chrome do computador, em tela de celular, com microfone simulado. Em especial os botoes de
-  alarme dependem do app Relogio/Agenda do seu celular: se algum nao abrir, me conte o que aconteceu.
+  Testei no Chrome do computador, em tela de celular (inclusive offline). Dependem do seu aparelho: os botoes de
+  alarme/timer (Relogio) e Agenda, o compartilhamento de arquivos, a velocidade dos efeitos e o espaco de armazenamento.
+  Se algo nao funcionar, me conte o que aconteceu.

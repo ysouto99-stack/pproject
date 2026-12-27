@@ -98,12 +98,12 @@
 
   // ---------- registro de telas ----------
   // PP.tela(id, { titulo, icone, grupo, resumo(): texto curto, abrir(corpo, acoes) -> fechar() opcional })
-  PP.tela = function (id, def) { def.id = id; PP.views[id] = def; PP.grupos[def.grupo].push(id); };
+  PP.tela = function (id, def) { def.id = id; PP.views[id] = def; if (PP.grupos[def.grupo]) PP.grupos[def.grupo].push(id); };
 
   var abaAtual = 'inicio', fechando = null;
-  var NOMES = { inicio: 'Início', prod: 'Produtividade', musica: 'Música', mais: 'Mais' };
-  var ICONE_ABA = { inicio: 'inicio', prod: 'prod', musica: 'musica', mais: 'mais' };
-  var FAV_PADRAO = ['afinador', 'metronomo', 'tarefas', 'pomodoro'];
+  var NOMES = { inicio: 'Início', prod: 'Produtividade', musica: 'Música', arquivos: 'Arquivos', mais: 'Mais' };
+  var ICONE_ABA = { inicio: 'inicio', prod: 'prod', musica: 'musica', arquivos: 'arquivos', mais: 'mais' };
+  var FAV_PADRAO = ['afinador', 'metronomo', 'tarefas', 'tempo', 'pomodoro'];
 
   PP.favoritos = function () { var f = store.get('favs', null); return Array.isArray(f) ? f : FAV_PADRAO.slice(); };
   PP.alternarFav = function (id) {
@@ -145,6 +145,11 @@
     store.get('tarefas', []).forEach(function (t) { if (t.texto.toLowerCase().indexOf(q) >= 0) ach.push({ ic: 'tarefas', tx: t.texto, sub: 'tarefa' + (t.feita ? ' (concluída)' : ''), hash: '#/tarefas' }); });
     store.get('notas', []).forEach(function (n) { if (n.texto.toLowerCase().indexOf(q) >= 0) ach.push({ ic: 'notas', tx: n.texto.slice(0, 70), sub: 'nota', hash: '#/notas' }); });
     store.get('agenda', []).forEach(function (e) { if ((e.titulo + ' ' + (e.local || '')).toLowerCase().indexOf(q) >= 0) ach.push({ ic: 'agenda', tx: e.titulo, sub: 'agenda · ' + e.data, hash: '#/agenda' }); });
+    try {
+      var ra = L.arqBuscar(PP.arq ? PP.arq.dados() : L.arqPadrao(), q);
+      ra.pastas.forEach(function (x) { ach.push({ ic: 'arquivos', tx: x.pasta.nome, sub: 'pasta' + (x.caminho ? ' · ' + x.caminho : ''), hash: '#/arq/' + x.pasta.id }); });
+      ra.itens.forEach(function (x) { ach.push({ ic: x.item.tipo === 'link' ? 'link' : 'doc', tx: x.item.nome, sub: (x.item.tipo === 'link' ? 'link' : 'arquivo') + ' · ' + x.caminho, hash: '#/arq/' + x.item.pasta }); });
+    } catch (e) {}
     if (!ach.length) out.appendChild(h('div', { class: 'vazio' }, 'Nada encontrado para "' + q + '".'));
     ach.slice(0, 30).forEach(function (r) {
       out.appendChild(h('div', { class: 'item', onclick: function () { location.hash = r.hash; } }, PPT.icone(r.ic, 22), h('div', { class: 'tx' }, h('b', {}, r.tx), h('div', { class: 'sub' }, r.sub))));
@@ -157,10 +162,11 @@
     Array.prototype.forEach.call(document.querySelectorAll('#abas button'), function (b) { b.classList.toggle('on', b.getAttribute('data-aba') === abaAtual); });
     var d = new Date(), dias = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
     tela.appendChild(h('div', { class: 'topo' }, h('img', { src: 'icons/icon-192.png', alt: '' }), h('div', {}, h('b', {}, 'P PROJECT'), h('small', {}, abaAtual === 'inicio' ? dias[d.getDay()] + ', ' + d.getDate() + ' ' + meses[d.getMonth()] : NOMES[abaAtual]))));
+    if (abaAtual === 'arquivos') { PP.abaArquivos(tela); return; }
     if (abaAtual === 'inicio') {
-      var resultados = h('div'), busca = h('input', { type: 'search', placeholder: 'Buscar ferramentas, cifras, tarefas, notas…', enterkeyhint: 'search' }), corpo = h('div');
+      var resultados = h('div'), busca = h('input', { type: 'search', placeholder: 'Buscar ferramentas, cifras, tarefas, arquivos…', enterkeyhint: 'search' }), corpo = h('div');
       busca.addEventListener('input', function () { var q = busca.value; corpo.hidden = !!q.trim(); resultados.replaceWith(resultados = buscaGeral(q)); });
-      tela.appendChild(h('div', { class: 'busca' }, PPT.icone('busca', 20), busca)); tela.appendChild(resultados); tela.appendChild(corpo);
+      tela.appendChild(h('div', { class: 'lin busca-lin' }, h('div', { class: 'busca', style: 'margin:0' }, PPT.icone('busca', 20), busca), PP.views.terminal ? h('button', { class: 'b fixo', 'aria-label': 'Terminal', onclick: function () { location.hash = '#/terminal'; } }, PPT.icone('terminal', 22)) : null)); tela.appendChild(resultados); tela.appendChild(corpo);
       corpo.appendChild(resumoDoDia());
       var fv = PP.favoritos().filter(function (id) { return PP.views[id]; });
       corpo.appendChild(h('h2', { class: 'sec' }, 'Favoritos'));
@@ -211,6 +217,7 @@
   }
   PP.recarregar = function () { rota(); };   // refaz a tela atual (depois de importar backup, por exemplo)
   PP.voltar = function () { if (location.hash) history.back(); };
+  PP.irAba = function (k) { if (!NOMES[k]) return; abaAtual = k; store.set('aba', k); if (location.hash) location.hash = ''; else desenharAba(); };
 
   PP.iniciar = function () {
     var ultima = store.get('aba', 'inicio'); if (NOMES[ultima]) abaAtual = ultima;

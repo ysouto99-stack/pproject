@@ -211,65 +211,51 @@
     }
   });
 
-  // ================= POMODORO / CRONOMETRO =================
+  // ================= POMODORO =================
   var foco = { modo: 'foco', fim: 0, rodando: false, resta: 0, cfg: null, ciclos: 0 };
   function cfgPomo() { return Object.assign({ foco: 25, pausa: 5, longa: 15 }, store.get('pomodoro-cfg', {})); }
   PP.tela('pomodoro', {
-    grupo: 'prod', icone: 'pomodoro', titulo: 'Pomodoro e cronômetro',
+    grupo: 'prod', icone: 'pomodoro', titulo: 'Pomodoro',
     resumo: function () { return foco.rodando ? 'rodando' : ''; },
     abrir: function (el) {
-      var aba = 'pomo', corpo = h('div'), t = null, cron = { ini: 0, acum: 0, rodando: false, voltas: [] };
-      var cfg = cfgPomo(); foco.cfg = cfg;
+      var corpo = h('div'), t = null, cfg = cfgPomo(), vis = {};
+      foco.cfg = cfg;
       if (!foco.resta && !foco.rodando) foco.resta = cfg.foco * 60000;
-      function fmt(ms, dec) { ms = Math.max(0, ms); var s = Math.floor(ms / 1000), m = Math.floor(s / 60), hh = Math.floor(m / 60); return (hh ? hh + ':' : '') + String(m % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') + (dec ? '.' + String(Math.floor(ms % 1000 / 10)).padStart(2, '0') : ''); }
+      function fmt(ms) { ms = Math.max(0, ms); var s = Math.floor(ms / 1000), m = Math.floor(s / 60), hh = Math.floor(m / 60); return (hh ? hh + ':' : '') + String(m % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
       function duracao(m) { return (m === 'foco' ? cfg.foco : m === 'pausa' ? cfg.pausa : cfg.longa) * 60000; }
       function trocar(m, auto) { foco.modo = m; foco.rodando = false; foco.resta = duracao(m); if (auto) iniciar(); }
       function iniciar() { foco.fim = Date.now() + foco.resta; foco.rodando = true; PP.manterTela(true); try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }
       function tique() {
-        if (aba === 'pomo' && foco.rodando) {
+        if (foco.rodando) {
           foco.resta = foco.fim - Date.now();
           if (foco.resta <= 0) {
             PP.bip(foco.modo === 'foco' ? 880 : 660, 0.6);
             var anterior = foco.modo;
             try { if (window.Notification && Notification.permission === 'granted') new Notification(anterior === 'foco' ? 'Foco concluído! Hora da pausa.' : 'Pausa acabou. Vamos voltar?'); } catch (e) {}
-            if (anterior === 'foco') { foco.ciclos++; var cont = store.get('pomodoro-conta', {}); cont[hoje()] = (cont[hoje()] || 0) + 1; store.set('pomodoro-conta', cont); trocar(foco.ciclos % 4 === 0 ? 'longa' : 'pausa'); }
-            else trocar('foco');
+            if (anterior === 'foco') { foco.ciclos++; var cont = store.get('pomodoro-conta', {}); cont[hoje()] = (cont[hoje()] || 0) + 1; store.set('pomodoro-conta', cont); trocar(foco.ciclos % 4 === 0 ? 'longa' : 'pausa'); desenhar(); }
+            else { trocar('foco'); desenhar(); }
           }
         }
-        if (aba === 'cron' && cron.rodando) cron.acum = Date.now() - cron.ini;
         mostrar();
       }
-      var vis = {};
       function mostrar() {
         if (!vis.tempo) return;
-        if (aba === 'pomo') { vis.tempo.textContent = fmt(foco.rodando ? foco.fim - Date.now() : foco.resta); vis.modo.textContent = { foco: '🎯 Foco', pausa: '☕ Pausa curta', longa: '🌴 Pausa longa' }[foco.modo]; vis.go.textContent = foco.rodando ? 'Pausar' : 'Iniciar'; }
-        else { vis.tempo.textContent = fmt(cron.rodando ? cron.acum : cron.acum, true); vis.go.textContent = cron.rodando ? 'Parar' : 'Iniciar'; }
+        vis.tempo.textContent = fmt(foco.rodando ? foco.fim - Date.now() : foco.resta); vis.modo.textContent = { foco: '🎯 Foco', pausa: '☕ Pausa curta', longa: '🌴 Pausa longa' }[foco.modo]; vis.go.textContent = foco.rodando ? 'Pausar' : 'Iniciar';
       }
       function desenhar() {
         corpo.textContent = ''; vis = {};
         vis.modo = h('div', { class: 'centro mut' }); vis.tempo = h('div', { class: 'grande centro', style: 'margin:14px 0;font-variant-numeric:tabular-nums' }); vis.go = h('button', { class: 'b pri', style: 'flex:2' });
-        if (aba === 'pomo') {
-          var cont = store.get('pomodoro-conta', {})[hoje()] || 0;
-          vis.go.onclick = function () { if (foco.rodando) { foco.resta = foco.fim - Date.now(); foco.rodando = false; } else iniciar(); mostrar(); };
-          corpo.appendChild(h('div', { class: 'painel' }, vis.modo, vis.tempo, h('div', { class: 'lin' }, vis.go, h('button', { class: 'b', onclick: function () { trocar(foco.modo); mostrar(); } }, 'Zerar'), h('button', { class: 'b', onclick: function () { trocar(foco.modo === 'foco' ? 'pausa' : 'foco'); desenhar(); } }, 'Pular')),
-            h('button', { class: 'b', style: 'width:100%;margin-top:8px', onclick: function () { PP.timerRelogio(Math.round((foco.rodando ? foco.fim - Date.now() : foco.resta) / 1000), foco.modo === 'foco' ? 'Foco concluído' : 'Pausa acabou'); } }, '⏰ Timer no Relógio do celular (toca com o app fechado)'),
-            h('div', { class: 'centro mut peq', style: 'margin-top:10px' }, '🍅 ' + cont + ' foco(s) concluído(s) hoje')));
-          var f = h('input', { type: 'number', min: 1, max: 180, value: cfg.foco }), p = h('input', { type: 'number', min: 1, max: 60, value: cfg.pausa }), lg = h('input', { type: 'number', min: 1, max: 90, value: cfg.longa });
-          corpo.appendChild(h('div', { class: 'painel' }, h('h2', { class: 'sec' }, 'Minutos'), h('div', { class: 'lin' }, h('div', {}, h('label', { class: 'l' }, 'Foco'), f), h('div', {}, h('label', { class: 'l' }, 'Pausa'), p), h('div', {}, h('label', { class: 'l' }, 'Longa'), lg)),
-            h('button', { class: 'b', style: 'margin-top:10px;width:100%', onclick: function () { cfg = { foco: Math.max(1, +f.value || 25), pausa: Math.max(1, +p.value || 5), longa: Math.max(1, +lg.value || 15) }; store.set('pomodoro-cfg', cfg); foco.cfg = cfg; trocar(foco.modo); mostrar(); PP.aviso('Salvo'); } }, 'Salvar tempos')));
-          corpo.appendChild(h('p', { class: 'mut peq centro' }, 'Mantenha esta tela aberta: o navegador pode pausar a contagem quando a tela apaga.'));
-        } else {
-          var vt = h('div');
-          vis.go.onclick = function () { if (cron.rodando) { cron.acum = Date.now() - cron.ini; cron.rodando = false; } else { cron.ini = Date.now() - cron.acum; cron.rodando = true; PP.manterTela(true); } mostrar(); };
-          corpo.appendChild(h('div', { class: 'painel' }, vis.tempo, h('div', { class: 'lin' }, vis.go,
-            h('button', { class: 'b', onclick: function () { if (cron.acum) { cron.voltas.push(cron.acum); voltas(); } } }, 'Volta'), h('button', { class: 'b', onclick: function () { cron = { ini: 0, acum: 0, rodando: false, voltas: [] }; desenhar(); } }, 'Zerar')), vt));
-          function voltas() { vt.textContent = ''; cron.voltas.slice().reverse().forEach(function (v, i) { var n = cron.voltas.length - i; vt.appendChild(h('div', { class: 'item' }, h('div', { class: 'tx' }, 'Volta ' + n), h('b', {}, fmt(v, true)))); }); }
-          voltas();
-        }
+        var cont = store.get('pomodoro-conta', {})[hoje()] || 0;
+        vis.go.onclick = function () { if (foco.rodando) { foco.resta = foco.fim - Date.now(); foco.rodando = false; } else iniciar(); mostrar(); };
+        corpo.appendChild(h('div', { class: 'painel' }, vis.modo, vis.tempo, h('div', { class: 'lin' }, vis.go, h('button', { class: 'b', onclick: function () { trocar(foco.modo); mostrar(); } }, 'Zerar'), h('button', { class: 'b', onclick: function () { trocar(foco.modo === 'foco' ? 'pausa' : 'foco'); desenhar(); } }, 'Pular')),
+          h('button', { class: 'b', style: 'width:100%;margin-top:8px', onclick: function () { PP.timerRelogio(Math.round((foco.rodando ? foco.fim - Date.now() : foco.resta) / 1000), foco.modo === 'foco' ? 'Foco concluído' : 'Pausa acabou'); } }, '⏰ Timer no Relógio do celular (toca com o app fechado)'),
+          h('div', { class: 'centro mut peq', style: 'margin-top:10px' }, '🍅 ' + cont + ' foco(s) concluído(s) hoje')));
+        var f = h('input', { type: 'number', min: 1, max: 180, value: cfg.foco }), p = h('input', { type: 'number', min: 1, max: 60, value: cfg.pausa }), lg = h('input', { type: 'number', min: 1, max: 90, value: cfg.longa });
+        corpo.appendChild(h('div', { class: 'painel' }, h('h2', { class: 'sec' }, 'Minutos'), h('div', { class: 'lin' }, h('div', {}, h('label', { class: 'l' }, 'Foco'), f), h('div', {}, h('label', { class: 'l' }, 'Pausa'), p), h('div', {}, h('label', { class: 'l' }, 'Longa'), lg)),
+          h('button', { class: 'b', style: 'margin-top:10px;width:100%', onclick: function () { cfg = { foco: Math.max(1, +f.value || 25), pausa: Math.max(1, +p.value || 5), longa: Math.max(1, +lg.value || 15) }; store.set('pomodoro-cfg', cfg); foco.cfg = cfg; trocar(foco.modo); mostrar(); PP.aviso('Salvo'); } }, 'Salvar tempos')));
+        corpo.appendChild(h('p', { class: 'mut peq centro' }, 'Mantenha esta tela aberta: o navegador pode pausar a contagem quando a tela apaga. Alarme, cronômetro e timer livres ficam em "Tempo".'));
         mostrar();
       }
-      el.appendChild(h('div', { class: 'tab2' }, h('button', { class: 'b on', onclick: function (e) { aba = 'pomo'; marc(e.target); desenhar(); } }, 'Pomodoro'), h('button', { class: 'b', onclick: function (e) { aba = 'cron'; marc(e.target); desenhar(); } }, 'Cronômetro')));
-      function marc(b) { Array.prototype.forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); }); }
       el.appendChild(corpo); desenhar(); t = setInterval(tique, 200);
       return function () { clearInterval(t); };
     }

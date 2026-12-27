@@ -263,18 +263,152 @@
   function hexParaRgb(h) { var m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return null; var n = parseInt(m[1], 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
   function luminancia(h) { var c = hexParaRgb(h); if (!c) return 0; var l = c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; }
   function contraste(a, b) { var x = luminancia(a), y = luminancia(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  // ---------- temas e efeitos ----------
+  var FX_CHAVES = ['crt', 'matrix', 'glitch', 'flicker', 'grain', 'vinheta', 'neon', 'varredura', 'cursor', 'boot'];
+  var FX_VALOR = { crt: 60, matrix: 40, glitch: 50, flicker: 30, grain: 35, vinheta: 50, neon: 50, varredura: 40 };   // cursor e boot so liga/desliga
+  function fxNormalizar(fx) {
+    var o = {};
+    FX_CHAVES.forEach(function (k) {
+      var s = (fx && fx[k]) || {}; o[k] = { on: !!s.on };
+      if (k in FX_VALOR) o[k].v = (typeof s.v === 'number' && isFinite(s.v)) ? Math.max(0, Math.min(100, Math.round(s.v))) : FX_VALOR[k];
+    });
+    return o;
+  }
+  function lig(v) { return { on: true, v: v }; }
   var TEMAS = {
-    laranja: { nome: 'Laranja', acento: '#ff7a00', fundo: '#151515', fonte: 'sans', raio: 14, crt: false },
-    hacker: { nome: 'Hacker', acento: '#00ff66', fundo: '#050a06', fonte: 'mono', raio: 3, crt: true },
-    rock: { nome: 'Rock', acento: '#e11d2e', fundo: '#0b0b0b', fonte: 'rock', raio: 4, crt: false },
-    neon: { nome: 'Neon', acento: '#22e5ff', fundo: '#0a0a18', fonte: 'sans', raio: 10, crt: false }
+    laranja: { nome: 'Laranja', acento: '#ff7a00', fundo: '#151515', fonte: 'sans', raio: 14, estilo: '', fx: {} },
+    hacker: { nome: 'Hacker', acento: '#00ff66', fundo: '#050a06', fonte: 'mono', raio: 3, estilo: '', fx: { crt: lig(60) } },
+    rock: { nome: 'Rock', acento: '#e11d2e', fundo: '#0b0b0b', fonte: 'sans', fonteTit: 'bebas', raio: 4, estilo: '', fx: {} },
+    neon: { nome: 'Neon', acento: '#22e5ff', fundo: '#0a0a18', fonte: 'sans', raio: 10, estilo: '', fx: {} },
+    matrix: { nome: 'Matrix', acento: '#00ff41', fundo: '#000000', fonte: 'jetbrains', raio: 2, estilo: '', fx: { matrix: lig(35), crt: lig(40), cursor: { on: true } } },
+    ambar: { nome: 'Âmbar (monitor antigo)', acento: '#ffb000', fundo: '#0d0800', fonte: 'vt323', raio: 2, estilo: '', fx: { crt: lig(55), vinheta: lig(40), flicker: lig(20), cursor: { on: true } } },
+    linux: { nome: 'Terminal Linux', acento: '#4af626', fundo: '#0b0b0b', fonte: 'jetbrains', raio: 0, estilo: 'linux', fx: { cursor: { on: true } } },
+    cmd: { nome: 'Prompt de comando', acento: '#cccccc', fundo: '#0c0c0c', fonte: 'plex', raio: 0, estilo: 'cmd', fx: { cursor: { on: true } } },
+    synthwave: { nome: 'Synthwave', acento: '#ff2bd6', fundo: '#120726', fonte: 'sans', fonteTit: 'orbitron', raio: 8, estilo: '', fx: { neon: lig(60), vinheta: lig(35) } },
+    papel: { nome: 'Papel (claro)', acento: '#b3261e', fundo: '#f4efe6', fonte: 'sans', raio: 10, estilo: '', fx: {} }
   };
+
+  // ---------- arquivos (pastas e itens; so a parte de dados) ----------
+  function semAcento(s) { s = String(s == null ? '' : s).toLowerCase(); try { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { return s; } }
+  function arqPadrao() {
+    return { pastas: [{ id: 'psicologia', nome: 'Psicologia', pai: null }, { id: 'documentos', nome: 'Documentos', pai: null }, { id: 'geral', nome: 'Geral', pai: null }], itens: [] };
+  }
+  function arqPasta(d, id) { for (var i = 0; i < d.pastas.length; i++) if (d.pastas[i].id === id) return d.pastas[i]; return null; }
+  function arqCaminho(d, id) {
+    var nomes = [], guarda = 0, p;
+    while (id && guarda++ < 60) { p = arqPasta(d, id); if (!p) break; nomes.unshift(p.nome); id = p.pai; }
+    return nomes;
+  }
+  function arqDescendentes(d, id) {
+    var out = [id], i = 0;
+    while (i < out.length) { d.pastas.forEach(function (p) { if (p.pai === out[i] && out.indexOf(p.id) < 0) out.push(p.id); }); i++; }
+    return out;
+  }
+  function arqPodeMover(d, id, destino) {   // pasta so vai para fora de si mesma e de suas filhas
+    if (id === destino) return false;
+    return arqDescendentes(d, id).indexOf(destino) < 0;
+  }
+  function arqBuscar(d, q, raiz) {
+    q = semAcento(q).trim(); var r = { pastas: [], itens: [] }; if (!q) return r;
+    var ids = raiz ? arqDescendentes(d, raiz) : null;
+    d.pastas.forEach(function (p) { if (p.id !== raiz && (!ids || ids.indexOf(p.id) >= 0) && semAcento(p.nome).indexOf(q) >= 0) r.pastas.push({ pasta: p, caminho: arqCaminho(d, p.pai).join(' › ') }); });
+    d.itens.forEach(function (it) {
+      if (ids && ids.indexOf(it.pasta) < 0) return;
+      if (semAcento(it.nome + ' ' + (it.url || '')).indexOf(q) >= 0) r.itens.push({ item: it, caminho: arqCaminho(d, it.pasta).join(' › ') });
+    });
+    return r;
+  }
+  function arqNomeSeguro(s) { return String(s || '').replace(/[\\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/^\.+/, '').trim() || 'arquivo'; }
+  function arqNomeUnico(nomes, nome) {   // 'a.pdf' -> 'a (2).pdf' se ja existir
+    var usados = nomes.map(semAcento); if (usados.indexOf(semAcento(nome)) < 0) return nome;
+    var m = /^(.*?)(\.[^.]*)?$/.exec(nome), base = m[1], ext = m[2] || '', n = 2;
+    while (usados.indexOf(semAcento(base + ' (' + n + ')' + ext)) >= 0) n++;
+    return base + ' (' + n + ')' + ext;
+  }
+  function tamanhoBonito(b) { b = +b || 0; return b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(b < 10240 ? 1 : 0) + ' KB' : (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB'; }
+  function ehLinkWeb(s) { return /^https?:\/\/[^\s]+\.[^\s]+$/i.test(String(s || '').trim()); }
+
+  // ---------- zip (sem compressao) para o backup dos arquivos ----------
+  var _crc = null;
+  function crc32(u8) {
+    if (!_crc) { _crc = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c0 = n; for (var k = 0; k < 8; k++) c0 = c0 & 1 ? (0xEDB88320 ^ (c0 >>> 1)) : (c0 >>> 1); _crc[n] = c0 >>> 0; } }
+    var c = 0xFFFFFFFF; for (var i = 0; i < u8.length; i++) c = _crc[(c ^ u8[i]) & 255] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  // arqs: [{nome:'pasta/arquivo.txt', dados:Uint8Array}] -> lista de pedacos (junte com new Blob(partes))
+  function zipMontar(arqs, agora) {
+    var enc = new TextEncoder(), partes = [], central = [], desl = 0, d = agora || new Date();
+    var dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF, dd = (((Math.max(1980, d.getFullYear()) - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF;
+    if (arqs.length > 65000) throw new Error('Arquivos demais para um zip.');
+    arqs.forEach(function (a) {
+      var nome = enc.encode(a.nome), dados = a.dados, crc = crc32(dados), n = dados.length;
+      if (n > 0xFFFFFFF0 || desl > 0xFFFFFFF0) throw new Error('Zip grande demais (limite de 4 GB).');
+      var lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true); lh.setUint16(10, dt, true); lh.setUint16(12, dd, true);
+      lh.setUint32(14, crc, true); lh.setUint32(18, n, true); lh.setUint32(22, n, true); lh.setUint16(26, nome.length, true); lh.setUint16(28, 0, true);
+      partes.push(new Uint8Array(lh.buffer), nome, dados);
+      var ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true); ch.setUint16(12, dt, true); ch.setUint16(14, dd, true);
+      ch.setUint32(16, crc, true); ch.setUint32(20, n, true); ch.setUint32(24, n, true); ch.setUint16(28, nome.length, true); ch.setUint32(42, desl, true);
+      central.push(new Uint8Array(ch.buffer), nome);
+      desl += 30 + nome.length + n;
+    });
+    var tam = 0; central.forEach(function (p) { tam += p.length; });
+    var fim = new DataView(new ArrayBuffer(22));
+    fim.setUint32(0, 0x06054b50, true); fim.setUint16(8, arqs.length, true); fim.setUint16(10, arqs.length, true); fim.setUint32(12, tam, true); fim.setUint32(16, desl, true);
+    return partes.concat(central, [new Uint8Array(fim.buffer)]);
+  }
+  function zipLer(u8) {
+    var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), fim = -1, i;
+    for (i = u8.length - 22; i >= Math.max(0, u8.length - 22 - 65535); i--) if (dv.getUint32(i, true) === 0x06054b50) { fim = i; break; }
+    if (fim < 0) throw new Error('Isso não parece ser um arquivo zip.');
+    var total = dv.getUint16(fim + 10, true), pos = dv.getUint32(fim + 16, true), dec = new TextDecoder('utf-8'), out = [];
+    for (i = 0; i < total; i++) {
+      if (pos + 46 > u8.length || dv.getUint32(pos, true) !== 0x02014b50) throw new Error('Zip danificado.');
+      var metodo = dv.getUint16(pos + 10, true), crc = dv.getUint32(pos + 16, true), tc = dv.getUint32(pos + 20, true), nn = dv.getUint16(pos + 28, true), mm = dv.getUint16(pos + 30, true), kk = dv.getUint16(pos + 32, true), lo = dv.getUint32(pos + 42, true);
+      var nome = dec.decode(u8.subarray(pos + 46, pos + 46 + nn));
+      pos += 46 + nn + mm + kk;
+      if (nome.charAt(nome.length - 1) === '/') continue;
+      if (metodo !== 0) throw new Error('Este zip usa compressão. Use o zip gerado pelo próprio P Project.');
+      var ln = dv.getUint16(lo + 26, true), lm = dv.getUint16(lo + 28, true), ini = lo + 30 + ln + lm, dados = u8.subarray(ini, ini + tc);
+      if (dados.length !== tc || crc32(dados) !== crc) throw new Error('Zip danificado (conferência falhou em ' + nome + ').');
+      out.push({ nome: nome, dados: dados });
+    }
+    return out;
+  }
+
+  // ---------- linha de comando ----------
+  function comandoAnalisar(t) {
+    t = String(t || '').trim(); if (!t) return null;
+    var m = /^(\S+)\s*([\s\S]*)$/.exec(t), resto = m[2].trim();
+    return { nome: semAcento(m[1]), resto: resto, args: resto ? resto.split(/\s+/) : [] };
+  }
+  function parseHora(s) {   // '7', '7h', '7:05', '07h30' -> [h, m]
+    var m = /^(\d{1,2})(?:[:h](\d{2})?)?$/.exec(String(s || '').trim().toLowerCase()); if (!m) return null;
+    var hh = +m[1], mm = m[2] ? +m[2] : 0; return hh > 23 || mm > 59 ? null : [hh, mm];
+  }
+  function parseDuracao(s) {   // '25' (min), '25m', '1h30', '90min', '45s', '2m30s' -> segundos
+    s = String(s || '').trim().toLowerCase().replace(/\s+/g, ''); if (!s) return null;
+    if (/^\d+$/.test(s)) return +s > 0 ? +s * 60 : null;
+    var seg = 0, m;
+    if ((m = /^(\d+)h/.exec(s))) { seg += +m[1] * 3600; s = s.slice(m[0].length); if (/^\d+$/.test(s)) { seg += +s * 60; s = ''; } }
+    if (s && (m = /^(\d+)(?:min|m)/.exec(s))) { seg += +m[1] * 60; s = s.slice(m[0].length); }
+    if (s && (m = /^(\d+)s$/.exec(s))) { seg += +m[1]; s = ''; }
+    return s || seg <= 0 ? null : seg;
+  }
+  function duracaoBonita(seg) {
+    seg = Math.round(seg); var h = Math.floor(seg / 3600), m = Math.floor(seg % 3600 / 60), s = seg % 60, p = [];
+    if (h) p.push(h + 'h'); if (m) p.push(m + 'min'); if (s || !p.length) p.push(s + 's'); return p.join(' ');
+  }
 
   var api = { Notas: Notas, AFINACOES: AFINACOES, parseAfinacao: A, resolver: resolver, rms: rms, detectar: detectar,
     ehAcorde: ehAcorde, linhaDeAcordes: linhaDeAcordes, transpor: transpor, transporAcorde: transporAcorde, Tap: Tap,
     dia: dia, paraData: paraData, diasEntre: diasEntre, quandoPrazo: quandoPrazo, sequencia: sequencia, lerIcs: lerIcs,
     calcular: calcular, converter: converter, UNIDADES: UNIDADES,
     Guia: Guia, numeroCorda: numeroCorda, intentAlarme: intentAlarme, intentTimer: intentTimer, intentMostrarAlarmes: intentMostrarAlarmes, linkAgenda: linkAgenda,
-    hexParaRgb: hexParaRgb, luminancia: luminancia, contraste: contraste, TEMAS: TEMAS };
+    hexParaRgb: hexParaRgb, luminancia: luminancia, contraste: contraste, TEMAS: TEMAS, FX_CHAVES: FX_CHAVES, FX_VALOR: FX_VALOR, fxNormalizar: fxNormalizar,
+    semAcento: semAcento, arqPadrao: arqPadrao, arqPasta: arqPasta, arqCaminho: arqCaminho, arqDescendentes: arqDescendentes, arqPodeMover: arqPodeMover, arqBuscar: arqBuscar,
+    arqNomeSeguro: arqNomeSeguro, arqNomeUnico: arqNomeUnico, tamanhoBonito: tamanhoBonito, ehLinkWeb: ehLinkWeb,
+    crc32: crc32, zipMontar: zipMontar, zipLer: zipLer, comandoAnalisar: comandoAnalisar, parseHora: parseHora, parseDuracao: parseDuracao, duracaoBonita: duracaoBonita };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PPL = api;
 })(typeof self !== 'undefined' ? self : this);

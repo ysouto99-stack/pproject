@@ -1,4 +1,4 @@
-/* Aparencia (temas, cores, fonte, efeito CRT) e icones. Carrega antes do app para nao piscar. */
+/* Aparencia (temas, cores, fontes, estilo terminal, efeitos) e icones. Carrega antes do app para nao piscar. */
 (function () {
   'use strict';
   var L = window.PPL;
@@ -7,22 +7,54 @@
     var r = x.map(function (v, i) { return Math.round(v + (y[i] - v) * t); });
     return '#' + r.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join('');
   }
+  var SANS = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  var MONO = 'ui-monospace,"Cascadia Mono",Menlo,Consolas,"DejaVu Sans Mono","Courier New",monospace';
+  // maius: titulos em caixa alta por padrao; soTitulo: larga demais para o texto corrido
   var FONTES = {
-    sans: { corpo: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif', tit: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif', maius: false },
-    mono: { corpo: 'ui-monospace,"Cascadia Mono",Menlo,Consolas,"DejaVu Sans Mono","Courier New",monospace', tit: 'ui-monospace,"Cascadia Mono",Menlo,Consolas,"DejaVu Sans Mono","Courier New",monospace', maius: true },
-    rock: { corpo: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif', tit: '"Bebas Neue","Oswald",Impact,Haettenschweiler,"Arial Narrow Bold","Roboto Condensed",sans-serif-condensed,sans-serif', maius: true }
+    sans: { nome: 'Moderna (sistema)', css: SANS, maius: false },
+    mono: { nome: 'Monoespaçada (sistema)', css: MONO, maius: true },
+    jetbrains: { nome: 'JetBrains Mono', css: '"JetBrains Mono",' + MONO, maius: true },
+    fira: { nome: 'Fira Code', css: '"Fira Code",' + MONO, maius: true },
+    plex: { nome: 'IBM Plex Mono', css: '"IBM Plex Mono",' + MONO, maius: true },
+    sharetech: { nome: 'Share Tech Mono', css: '"Share Tech Mono",' + MONO, maius: true },
+    vt323: { nome: 'VT323 (terminal antigo)', css: '"VT323",' + MONO, maius: true },
+    typewriter: { nome: 'Special Elite (máquina de escrever)', css: '"Special Elite","Courier New",serif', maius: false },
+    orbitron: { nome: 'Orbitron (futurista)', css: '"Orbitron",' + SANS, maius: true },
+    bebas: { nome: 'Bebas Neue (rock)', css: '"Bebas Neue","Oswald",Impact,"Arial Narrow",sans-serif', maius: true, esp: '.09em' },
+    pixel: { nome: 'Press Start 2P (pixel)', css: '"Press Start 2P",' + MONO, maius: true, soTitulo: true }
   };
-  function padrao() { return Object.assign({ preset: 'laranja', escala: 100 }, L.TEMAS.laranja); }
+  var PROMPTS = {
+    linux: { p1: 'yan@pproject:~$', p2: '$ ', p3: '~/' },
+    cmd: { p1: 'C:\\PProject>', p2: 'C:\\> ', p3: 'C:\\' }
+  };
+  function copiar(o) { return JSON.parse(JSON.stringify(o)); }
+  function dePreset(k, base) {
+    var t = L.TEMAS[k] || L.TEMAS.laranja;
+    var c = Object.assign({}, base || {}, { preset: k, acento: t.acento, fundo: t.fundo, fonte: t.fonte, fonteTit: t.fonteTit || '', raio: t.raio, estilo: t.estilo || '', caixa: 'auto' });
+    c.fx = L.fxNormalizar(copiar(t.fx || {})); delete c.crt; return c;
+  }
+  function padrao() { return dePreset('laranja', { escala: 100 }); }
   function ler() {
-    var c = padrao();
-    try { var s = JSON.parse(localStorage.getItem('pp:tema') || 'null'); if (s && typeof s === 'object') Object.assign(c, s); } catch (e) {}
+    var c = padrao(), s = null;
+    try { s = JSON.parse(localStorage.getItem('pp:tema') || 'null'); } catch (e) {}
+    if (s && typeof s === 'object') {
+      var fx = s.fx; Object.assign(c, s);
+      if (s.crt === true && !fx) { c.fx = L.fxNormalizar({}); c.fx.crt.on = true; }   // tema salvo na v2
+      else c.fx = L.fxNormalizar(fx);
+      delete c.crt;
+    }
+    if (c.fonte === 'rock') { c.fonte = 'sans'; c.fonteTit = 'bebas'; }              // nome antigo da v2
+    if (!FONTES[c.fonte] || FONTES[c.fonte].soTitulo) c.fonte = 'sans';
+    if (c.fonteTit && !FONTES[c.fonteTit]) c.fonteTit = '';
+    if (c.estilo !== 'linux' && c.estilo !== 'cmd') c.estilo = '';
+    if (['auto', 'sim', 'nao'].indexOf(c.caixa) < 0) c.caixa = 'auto';
     if (!L.hexParaRgb(c.acento)) c.acento = '#ff7a00'; if (!L.hexParaRgb(c.fundo)) c.fundo = '#151515';
     return c;
   }
   function aplicar(c) {
-    var r = document.documentElement, claro = L.luminancia(c.fundo) > 0.4, f = FONTES[c.fonte] || FONTES.sans;
+    var r = document.documentElement, claro = L.luminancia(c.fundo) > 0.4, fc = FONTES[c.fonte] || FONTES.sans, ft = FONTES[c.fonteTit || c.fonte] || fc;
     var set = function (k, v) { r.style.setProperty(k, v); };
-    var or2 = mix(c.acento, '#000000', 0.25);
+    var or2 = mix(c.acento, '#000000', 0.25), maius = c.caixa === 'sim' ? true : c.caixa === 'nao' ? false : !!ft.maius;
     set('--bg', c.fundo); set('--or', c.acento); set('--or2', or2);
     set('--on-or2', L.luminancia(or2) > 0.35 ? '#000' : '#fff');
     set('--card', claro ? mix(c.fundo, '#000000', 0.05) : mix(c.fundo, '#ffffff', 0.07));
@@ -32,10 +64,17 @@
     set('--campo', claro ? '#ffffff' : mix(c.fundo, '#000000', 0.25));
     set('--txt', claro ? '#141414' : '#f2f2f2'); set('--mut', claro ? '#555555' : '#a3a3a3');
     set('--raio', Math.max(0, Math.min(28, +c.raio || 0)) + 'px');
-    set('--fonte', f.corpo); set('--fonte-tit', f.tit); set('--tit-caixa', f.maius ? 'uppercase' : 'none'); set('--tit-esp', c.fonte === 'rock' ? '.09em' : (f.maius ? '.06em' : '.02em'));
+    set('--fonte', fc.css); set('--fonte-tit', ft.css); set('--tit-caixa', maius ? 'uppercase' : 'none'); set('--tit-esp', ft.esp || (maius ? '.06em' : '.02em'));
+    var pr = PROMPTS[c.estilo] || { p1: '', p2: '', p3: '' };
+    set('--p1', JSON.stringify(pr.p1)); set('--p2', JSON.stringify(pr.p2)); set('--p3', JSON.stringify(pr.p3));
     r.style.fontSize = (16 * (+c.escala || 100) / 100) + 'px';
-    if (document.body) document.body.classList.toggle('crt', !!c.crt);
+    if (document.body) {
+      document.body.classList.toggle('est-term', !!c.estilo);
+      document.body.classList.toggle('est-linux', c.estilo === 'linux');
+      document.body.classList.toggle('est-cmd', c.estilo === 'cmd');
+    }
     var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', c.fundo);
+    if (window.PPFX) window.PPFX.aplicar(c);
   }
   // ---------- icones (tracos simples, herdam a cor do texto) ----------
   var P = {
@@ -61,13 +100,22 @@
     aparencia: 'M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.5-2-.6-1.3.3-2.5 1.7-2.5H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3zM7.5 11h.01M10 7h.01M14 7h.01M17 10h.01',
     estrela: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
     alarme: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l3 2M3 6l3-3M21 6l-3-3',
-    busca: 'M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16zM21 21l-4.3-4.3'
+    busca: 'M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16zM21 21l-4.3-4.3',
+    tempo: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l3 2M3 6l3-3M21 6l-3-3',
+    arquivos: 'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
+    link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+    doc: 'M6 3h9l4 4v14H6zM15 3v4h4',
+    imagem: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M9 9h.01',
+    efeitos: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',
+    terminal: 'M4 5h16v14H4zM7 10l3 2-3 2M12 15h5',
+    sinal: 'M12 5v14M5 12h14',
+    mais3: 'M12 6h.01M12 12h.01M12 18h.01'
   };
   function icone(nome, tam) {
     var s = document.createElement('span'); s.className = 'ic'; s.setAttribute('aria-hidden', 'true'); tam = tam || 28;
     s.innerHTML = '<svg viewBox="0 0 24 24" width="' + tam + '" height="' + tam + '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' + (P[nome] || P.sobre) + '"/></svg>';
     return s;
   }
-  window.PPT = { ler: ler, aplicar: aplicar, icone: icone, padrao: padrao, mix: mix, FONTES: FONTES };
+  window.PPT = { ler: ler, aplicar: aplicar, icone: icone, padrao: padrao, dePreset: dePreset, mix: mix, FONTES: FONTES, PROMPTS: PROMPTS, copiar: copiar };
   aplicar(ler());
 })();
