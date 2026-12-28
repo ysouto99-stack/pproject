@@ -276,6 +276,7 @@
   }
   function lig(v) { return { on: true, v: v }; }
   var TEMAS = {
+    minimal: { nome: 'Minimal', acento: '#ffffff', fundo: '#000000', fonte: 'sistema', raio: 0, estilo: 'minimal', fx: {} },
     laranja: { nome: 'Laranja', acento: '#ff7a00', fundo: '#151515', fonte: 'sans', raio: 14, estilo: '', fx: {} },
     hacker: { nome: 'Hacker', acento: '#00ff66', fundo: '#050a06', fonte: 'mono', raio: 3, estilo: '', fx: { crt: lig(60) } },
     rock: { nome: 'Rock', acento: '#e11d2e', fundo: '#0b0b0b', fonte: 'sans', fonteTit: 'bebas', raio: 4, estilo: '', fx: {} },
@@ -401,6 +402,120 @@
     if (h) p.push(h + 'h'); if (m) p.push(m + 'min'); if (s || !p.length) p.push(s + 's'); return p.join(' ');
   }
 
+  // ---------- porcentagem ----------
+  // op: 'de' (a% de b) | 'quanto' (a e quantos % de b) | 'aumento' (b + a%) | 'desconto' (b - a%) | 'variacao' (de a para b)
+  function percentual(op, a, b) {
+    a = +a; b = +b; if (!isFinite(a) || !isFinite(b)) return NaN;
+    if (op === 'de') return a * b / 100;
+    if (op === 'quanto') return b === 0 ? NaN : a / b * 100;
+    if (op === 'aumento') return b * (1 + a / 100);
+    if (op === 'desconto') return b * (1 - a / 100);
+    if (op === 'variacao') return a === 0 ? NaN : (b - a) / Math.abs(a) * 100;
+    return NaN;
+  }
+  function acertosPerc(total, acertos) {
+    total = +total; acertos = +acertos;
+    if (!isFinite(total) || !isFinite(acertos) || total <= 0 || acertos < 0 || acertos > total) return NaN;
+    return acertos / total * 100;
+  }
+
+  // ---------- aviso por calendario (.ics e proximo horario) ----------
+  function proximaOcorrencia(hh, mm, agora) {
+    agora = agora || new Date();
+    var d = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), hh | 0, mm | 0, 0);
+    if (d.getTime() <= agora.getTime()) d.setDate(d.getDate() + 1);
+    return { data: dia(d), hora: pad(d.getHours()) + ':' + pad(d.getMinutes()) };
+  }
+  function depoisDe(segundos, agora) {
+    var d = new Date((agora || new Date()).getTime() + Math.max(60, Math.round(segundos)) * 1000);
+    return { data: dia(d), hora: pad(d.getHours()) + ':' + pad(d.getMinutes()) };
+  }
+  function icsEsc(s) { return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+  // alarmeMin: minutos ANTES do inicio em que o aviso dispara (0 = na hora)
+  function icsEvento(titulo, data, hora, duracaoMin, alarmeMin, agora) {
+    var ini = new Date(+data.slice(0, 4), +data.slice(5, 7) - 1, +data.slice(8, 10), +(hora || '09:00').slice(0, 2), +(hora || '09:00').slice(3, 5)), fim = new Date(ini.getTime() + (duracaoMin || 15) * 60000);
+    var f = function (x) { return x.getFullYear() + pad(x.getMonth() + 1) + pad(x.getDate()) + 'T' + pad(x.getHours()) + pad(x.getMinutes()) + '00'; };
+    var a = agora || new Date(), carimbo = a.getUTCFullYear() + pad(a.getUTCMonth() + 1) + pad(a.getUTCDate()) + 'T' + pad(a.getUTCHours()) + pad(a.getUTCMinutes()) + pad(a.getUTCSeconds()) + 'Z';
+    var uid = 'pp-' + f(ini) + '-' + Math.abs(String(titulo).split('').reduce(function (h0, c) { return (h0 * 31 + c.charCodeAt(0)) | 0; }, 7)) + '@pproject';
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//P Project//PT-BR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', 'UID:' + uid, 'DTSTAMP:' + carimbo,
+      'DTSTART:' + f(ini), 'DTEND:' + f(fim), 'SUMMARY:' + icsEsc(titulo), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(titulo),
+      'TRIGGER:-PT' + Math.max(0, alarmeMin | 0) + 'M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+  }
+
+  // ---------- financas ----------
+  function parseValor(s) {
+    s = String(s == null ? '' : s).replace(/[^\d.,-]/g, ''); if (!/\d/.test(s)) return NaN;
+    var neg = s.charAt(0) === '-'; s = s.replace(/-/g, '');
+    var lc = s.lastIndexOf(','), lp = s.lastIndexOf('.');
+    if (lc >= 0 && lp >= 0) { if (lc > lp) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, ''); }
+    else if (lc >= 0) s = s.replace(',', '.');
+    else if (lp >= 0) { var ps = s.split('.'); if (ps.length > 2 || ps[ps.length - 1].length === 3) s = ps.join(''); }
+    var n = parseFloat(s); if (!isFinite(n)) return NaN;
+    return Math.round((neg ? -n : n) * 100) / 100;
+  }
+  function fmtBRL(n) {
+    n = Math.round((+n || 0) * 100); var neg = n < 0; n = Math.abs(n);
+    var inteiro = String(Math.floor(n / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'), cent = pad(n % 100);
+    return (neg ? '-' : '') + 'R$ ' + inteiro + ',' + cent;
+  }
+  function addMeses(data, n) {
+    var d = paraData(data); if (!d) return data;
+    var dd = d.getDate(), r = new Date(d.getFullYear(), d.getMonth() + n, 1), ult = new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate();
+    r.setDate(Math.min(dd, ult)); return dia(r);
+  }
+  function parcelar(total, n) {   // divide em centavos exatos; a ultima parcela absorve o resto
+    var c = Math.round(total * 100), base = Math.floor(c / n), out = [], i;
+    for (i = 0; i < n; i++) out.push(base); out[n - 1] += c - base * n;
+    return out.map(function (x) { return x / 100; });
+  }
+  function somaC(lista, f) { return lista.reduce(function (t, x) { return t + Math.round((f(x) || 0) * 100); }, 0) / 100; }
+  function finResumo(lancs, mes) {
+    var doMes = lancs.filter(function (l) { return String(l.data).slice(0, 7) === mes; });
+    var ent = doMes.filter(function (l) { return l.tipo === 'entrada'; }), sai = doMes.filter(function (l) { return l.tipo !== 'entrada'; });
+    var cats = {}; sai.forEach(function (l) { cats[l.cat || 'Outros'] = (cats[l.cat || 'Outros'] || 0) + Math.round(l.valor * 100); });
+    var porCat = Object.keys(cats).map(function (k) { return { cat: k, total: cats[k] / 100 }; }).sort(function (a, b) { return b.total - a.total; });
+    var e = somaC(ent, function (l) { return l.valor; }), s = somaC(sai, function (l) { return l.valor; });
+    return { entradas: e, saidas: s, saldo: Math.round((e - s) * 100) / 100, porCat: porCat, n: doMes.length, lancs: doMes };
+  }
+  function mesAnterior(mes, n) { if (n === undefined) n = 1; var d = new Date(+mes.slice(0, 4), +mes.slice(5, 7) - 1 - n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+  function finSeries(lancs, mesFim, n) {
+    var out = []; for (var i = n - 1; i >= 0; i--) { var m = mesAnterior(mesFim, i), r = finResumo(lancs, m); out.push({ mes: m, entradas: r.entradas, saidas: r.saidas }); } return out;
+  }
+  function finOrcamento(resumo, orc) {
+    var gasto = {}; resumo.porCat.forEach(function (c) { gasto[c.cat] = c.total; });
+    return Object.keys(orc || {}).filter(function (k) { return orc[k] > 0; }).map(function (k) {
+      var g = gasto[k] || 0; return { cat: k, gasto: g, limite: orc[k], pct: Math.round(g / orc[k] * 100) };
+    }).sort(function (a, b) { return b.pct - a.pct; });
+  }
+  function diasDoMes(mes) { return new Date(+mes.slice(0, 4), +mes.slice(5, 7), 0).getDate(); }
+  function finPrevisao(lancs, mes, hojeData) {   // so faz sentido no mes corrente
+    if (String(hojeData).slice(0, 7) !== mes) return null;
+    var r = finResumo(lancs, mes), d = +String(hojeData).slice(8, 10), t = diasDoMes(mes);
+    return Math.round(r.saidas / d * t * 100) / 100;
+  }
+  function fixosPendentes(fixos, lancs, mes) {
+    return fixos.filter(function (f) { return f.ativa !== false && !lancs.some(function (l) { return l.fixo === f.id && String(l.data).slice(0, 7) === mes; }); });
+  }
+  function regra503020(renda) { renda = +renda || 0; return { necessidades: Math.round(renda * 50) / 100, desejos: Math.round(renda * 30) / 100, poupar: Math.round(renda * 20) / 100 }; }
+  function finCsv(lancs) {
+    var q = function (s) { s = String(s == null ? '' : s); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    return 'data;tipo;categoria;descricao;valor;pagamento\r\n' + lancs.slice().sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; }).map(function (l) {
+      return [l.data, l.tipo, q(l.cat), q(l.desc), String(l.valor).replace('.', ','), q(l.pag)].join(';');
+    }).join('\r\n') + '\r\n';
+  }
+
+  // ---------- roles e viagens ----------
+  function sortear(lista, rnd) {
+    if (!lista || !lista.length) return null;
+    var r = typeof rnd === 'function' ? rnd() : Math.random(); return lista[Math.min(lista.length - 1, Math.floor(r * lista.length))];
+  }
+  function viagemDias(ini, fim) {
+    var a = paraData(ini), b = paraData(fim), out = []; if (!a || !b || b < a) return out;
+    for (var d = new Date(a.getTime()); d <= b && out.length < 60; d.setDate(d.getDate() + 1)) out.push(dia(d));
+    return out;
+  }
+  var MALA_PADRAO = ['Documentos (RG/CNH)', 'Carteira e cartões', 'Carregador e cabo', 'Power bank', 'Fone de ouvido', 'Remédios de uso contínuo', 'Escova e pasta de dente', 'Desodorante', 'Roupas (1 por dia + extras)', 'Roupa de dormir', 'Calçado confortável', 'Protetor solar', 'Casaco ou capa de chuva'];
+
   var api = { Notas: Notas, AFINACOES: AFINACOES, parseAfinacao: A, resolver: resolver, rms: rms, detectar: detectar,
     ehAcorde: ehAcorde, linhaDeAcordes: linhaDeAcordes, transpor: transpor, transporAcorde: transporAcorde, Tap: Tap,
     dia: dia, paraData: paraData, diasEntre: diasEntre, quandoPrazo: quandoPrazo, sequencia: sequencia, lerIcs: lerIcs,
@@ -409,6 +524,9 @@
     hexParaRgb: hexParaRgb, luminancia: luminancia, contraste: contraste, TEMAS: TEMAS, FX_CHAVES: FX_CHAVES, FX_VALOR: FX_VALOR, fxNormalizar: fxNormalizar,
     semAcento: semAcento, arqPadrao: arqPadrao, arqPasta: arqPasta, arqCaminho: arqCaminho, arqDescendentes: arqDescendentes, arqPodeMover: arqPodeMover, arqBuscar: arqBuscar,
     arqNomeSeguro: arqNomeSeguro, arqNomeUnico: arqNomeUnico, tamanhoBonito: tamanhoBonito, ehLinkWeb: ehLinkWeb,
-    crc32: crc32, zipMontar: zipMontar, zipLer: zipLer, comandoAnalisar: comandoAnalisar, parseHora: parseHora, parseDuracao: parseDuracao, duracaoBonita: duracaoBonita };
+    crc32: crc32, zipMontar: zipMontar, zipLer: zipLer, comandoAnalisar: comandoAnalisar, parseHora: parseHora, parseDuracao: parseDuracao, duracaoBonita: duracaoBonita,
+    percentual: percentual, acertosPerc: acertosPerc, proximaOcorrencia: proximaOcorrencia, depoisDe: depoisDe, icsEvento: icsEvento,
+    parseValor: parseValor, fmtBRL: fmtBRL, addMeses: addMeses, parcelar: parcelar, finResumo: finResumo, mesAnterior: mesAnterior, finSeries: finSeries, finOrcamento: finOrcamento, diasDoMes: diasDoMes, finPrevisao: finPrevisao, fixosPendentes: fixosPendentes, regra503020: regra503020, finCsv: finCsv,
+    sortear: sortear, viagemDias: viagemDias, MALA_PADRAO: MALA_PADRAO };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PPL = api;
 })(typeof self !== 'undefined' ? self : this);

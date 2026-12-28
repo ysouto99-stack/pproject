@@ -117,11 +117,11 @@
     }
     if (n === 'timer') {
       var seg = L.parseDuracao(r); if (!seg) { out('Uso: timer <tempo>. Ex.: timer 25, timer 1h30, timer 45s', 'erro'); return; }
-      out('Timer de ' + L.duracaoBonita(seg) + ' enviado ao Relógio do celular.', 'ok'); PP.timerRelogio(seg, 'Timer do P Project'); return;
+      out('Aviso de ' + L.duracaoBonita(seg) + ' aberto no Google Agenda.', 'ok'); PP.avisarEm(seg, 'Timer do P Project'); return;
     }
     if (n === 'alarme' || n === 'alarm') {
       var hr = L.parseHora(r); if (!hr) { out('Uso: alarme <hora>. Ex.: alarme 7:30, alarme 18h', 'erro'); return; }
-      out('Alarme das ' + String(hr[0]).padStart(2, '0') + ':' + String(hr[1]).padStart(2, '0') + ' enviado ao Relógio do celular.', 'ok'); PP.abrirExterno(L.intentAlarme(hr[0], hr[1], 'P Project')); return;
+      var q = L.proximaOcorrencia(hr[0], hr[1]); out('Aviso das ' + q.hora + ' aberto no Google Agenda (' + q.data.split('-').reverse().join('/') + ').', 'ok'); PP.abrirAgenda('Alarme P Project', q.data, q.hora, 15); return;
     }
     if (n === 'ls' || n === 'dir') {
       d = PP.arq.dados(); var fl = filhos(d);
@@ -205,7 +205,7 @@
       ['tarefa add ', 'nota ', 'buscar ', 'abrir ', 'timer ', 'alarme ', 'cd '].forEach(function (c) { chips.appendChild(h('button', { class: 'b peq', onclick: function () { entrada.value = c; entrada.focus(); } }, c.trim() + '…')); });
       caixa.appendChild(saida);
       caixa.appendChild(chips);
-      caixa.appendChild(h('div', { class: 'term-linha' }, pr, entrada, h('button', { class: 'b peq fixo', 'aria-label': 'Histórico anterior', onclick: function () { if (hist.length) { hpos = Math.max(0, hpos - 1); entrada.value = hist[hpos] || ''; } } }, '↑'), h('button', { class: 'b pri peq fixo', onclick: enviar }, '⏎')));
+      caixa.appendChild(h('div', { class: 'term-linha' }, pr, entrada, h('button', { class: 'b peq fixo', 'aria-label': 'Histórico anterior', onclick: function () { if (hist.length) { hpos = Math.max(0, hpos - 1); entrada.value = hist[hpos] || ''; } } }, '↑'), h('button', { class: 'b pri peq fixo', onclick: enviar }, '')));
       el.appendChild(caixa); desenhar();
     }
   });

@@ -11,6 +11,7 @@
   var MONO = 'ui-monospace,"Cascadia Mono",Menlo,Consolas,"DejaVu Sans Mono","Courier New",monospace';
   // maius: titulos em caixa alta por padrao; soTitulo: larga demais para o texto corrido
   var FONTES = {
+    sistema: { nome: 'Monoespaçada do sistema (como o launcher)', css: 'monospace,monospace', maius: false },
     sans: { nome: 'Moderna (sistema)', css: SANS, maius: false },
     mono: { nome: 'Monoespaçada (sistema)', css: MONO, maius: true },
     jetbrains: { nome: 'JetBrains Mono', css: '"JetBrains Mono",' + MONO, maius: true },
@@ -33,11 +34,11 @@
     var c = Object.assign({}, base || {}, { preset: k, acento: t.acento, fundo: t.fundo, fonte: t.fonte, fonteTit: t.fonteTit || '', raio: t.raio, estilo: t.estilo || '', caixa: 'auto' });
     c.fx = L.fxNormalizar(copiar(t.fx || {})); delete c.crt; return c;
   }
-  function padrao() { return dePreset('laranja', { escala: 100 }); }
+  function padrao() { return dePreset('minimal', { escala: 100, neg: false, v: 4 }); }
   function ler() {
     var c = padrao(), s = null;
     try { s = JSON.parse(localStorage.getItem('pp:tema') || 'null'); } catch (e) {}
-    if (s && typeof s === 'object') {
+    if (s && typeof s === 'object' && s.v === 4) {   // tema salvo antes da v3.1 e substituido pelo Minimal
       var fx = s.fx; Object.assign(c, s);
       if (s.crt === true && !fx) { c.fx = L.fxNormalizar({}); c.fx.crt.on = true; }   // tema salvo na v2
       else c.fx = L.fxNormalizar(fx);
@@ -46,7 +47,8 @@
     if (c.fonte === 'rock') { c.fonte = 'sans'; c.fonteTit = 'bebas'; }              // nome antigo da v2
     if (!FONTES[c.fonte] || FONTES[c.fonte].soTitulo) c.fonte = 'sans';
     if (c.fonteTit && !FONTES[c.fonteTit]) c.fonteTit = '';
-    if (c.estilo !== 'linux' && c.estilo !== 'cmd') c.estilo = '';
+    if (['linux', 'cmd', 'minimal'].indexOf(c.estilo) < 0) c.estilo = '';
+    c.v = 4; c.neg = !!c.neg;
     if (['auto', 'sim', 'nao'].indexOf(c.caixa) < 0) c.caixa = 'auto';
     if (!L.hexParaRgb(c.acento)) c.acento = '#ff7a00'; if (!L.hexParaRgb(c.fundo)) c.fundo = '#151515';
     return c;
@@ -69,7 +71,9 @@
     set('--p1', JSON.stringify(pr.p1)); set('--p2', JSON.stringify(pr.p2)); set('--p3', JSON.stringify(pr.p3));
     r.style.fontSize = (16 * (+c.escala || 100) / 100) + 'px';
     if (document.body) {
-      document.body.classList.toggle('est-term', !!c.estilo);
+      document.body.classList.toggle('est-term', c.estilo === 'linux' || c.estilo === 'cmd');
+      document.body.classList.toggle('est-min', c.estilo === 'minimal');
+      document.body.classList.toggle('neg', !!c.neg);
       document.body.classList.toggle('est-linux', c.estilo === 'linux');
       document.body.classList.toggle('est-cmd', c.estilo === 'cmd');
     }
@@ -109,6 +113,12 @@
     efeitos: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',
     terminal: 'M4 5h16v14H4zM7 10l3 2-3 2M12 15h5',
     sinal: 'M12 5v14M5 12h14',
+    percent: 'M19 5L5 19M8 7.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM21 16.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z',
+    vida: 'M12 20s-7-4.4-8.5-9A4.8 4.8 0 0 1 12 7.5 4.8 4.8 0 0 1 20.5 11C19 15.6 12 20 12 20z',
+    financas: 'M3 6h18v13H3zM3 10h18M15 15h3',
+    roles: 'M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10zM12 11.5h.01',
+    viagem: 'M3 20l18-8L3 4v6l11 2-11 2z',
+    dado: 'M4 4h16v16H4zM8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01',
     mais3: 'M12 6h.01M12 12h.01M12 18h.01'
   };
   function icone(nome, tam) {

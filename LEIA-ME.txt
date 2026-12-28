@@ -1,66 +1,67 @@
-P PROJECT (CELULAR) - versao 3
-==============================
+P PROJECT (CELULAR) - versao 3.1
+================================
 
-NOVIDADES DA VERSAO 3
-  - TEMPO (Produtividade > Tempo): tres abas - Alarme, Cronometro e Timer. O Pomodoro agora e so Pomodoro.
-    Alarme e timer sao enviados para o app Relogio do celular, que toca mesmo com o P Project fechado.
-    Na aba Timer ha tambem o "Timer de carga": voce diz em quantos minutos o celular costuma carregar
-    e o Relogio avisa quando passar esse tempo.
-  - ARQUIVOS (nova aba): pasta Psicologia (toque no + para criar uma materia), Documentos e Geral.
-    Dentro de cada pasta: + para criar subpastas, guardar arquivos do celular ou salvar links do Drive.
-    Busca por nome (na pasta, na aba e na busca geral do Inicio). Renomear, mover e apagar pelo botao dos tres pontos.
-  - EFEITOS (Mais > Efeitos visuais): chuva de caracteres (Matrix), linhas de monitor antigo (CRT), glitch nos
-    titulos, tela piscando, ruido de filme, vinheta, brilho neon, varredura, cursor piscando e abertura estilo
-    boot. Cada um liga/desliga e tem intensidade. Ha um botao "Desligar todos".
-  - APARENCIA: 10 temas (novos: Matrix, Ambar, Terminal Linux, Prompt de comando, Synthwave, Papel), 9 fontes
-    novas guardadas dentro do app (funcionam sem internet), fonte separada para os titulos, letras
-    maiusculas/normais e "estilo de terminal" (prompt nos titulos e lista em linhas).
-  - TERMINAL (Mais > Terminal, ou o botao >_ no Inicio): digite "ajuda". Exemplos: tarefa add comprar caderno,
-    nota ideia, buscar luria, ls, cd psicologia, abrir afinador, timer 25, alarme 7:30, tema matrix,
-    efeito glitch 70.
+NOVIDADES DA VERSAO 3.1
+  - VISUAL MINIMAL (agora e o padrao e SUBSTITUI o tema que voce tinha): fundo preto, texto branco e cinza,
+    linhas finas, cantos retos, fonte monoespacada do sistema (a mesma do seu launcher), textos em minusculas,
+    sem emoji, sem cor de destaque. Listas no lugar de cartoes, icone pequeno cinza a esquerda, barra de baixo
+    so com icones (um ponto marca a aba ativa) e botao "<- voltar" em texto. Efeitos vem desligados.
+    Os outros 10 temas continuam em Mais > Aparencia. Ali agora cada ajuste e uma linha "nome ..... [valor]" que
+    abre uma caixa de escolha. Tamanho do texto: pequeno / padrao / grande, mais "negrito".
+  - INICIO NOVO: relogio grande com a data, "buscar...", suas tarefas pendentes com quadradinho para marcar e
+    campo "adicionar tarefa...", compromissos de hoje (se houver) e favoritos em lista.
+  - PORCENTAGEM (Produtividade): acertos (perguntas e acertos -> so a porcentagem), x% de y, x e quantos % de y,
+    aumentar/diminuir y em x%, e variacao entre dois valores. Aceita virgula (1.250,5).
+  - RELOGIO TROCADO POR AGENDA: no seu Xiaomi os atalhos para o Relogio nao abriam nada. Alarme, timer,
+    Pomodoro e Timer de carga agora abrem um lembrete no Google Agenda, e a tela Alarme tambem baixa um arquivo
+    .ics (aviso na hora). Isto e um AVISO no calendario, nao um despertador. Para acordar de manha use o
+    alarme do proprio Relogio do Xiaomi.
+  - NOVA ABA "VIDA" (coracao):
+      * FINANCAS: lancar gastos e entradas (categoria, forma de pagamento, parcelas no credito), orcamento por
+        categoria com alerta, contas fixas e assinaturas com "lancar no mes", metas de economia (e sugestao de
+        reserva de emergencia), relatorio do mes (por categoria, maiores gastos, comparacao com o mes anterior,
+        ultimos 6 meses, regra 50/30/20, observacoes automaticas) e exportar CSV (abre no Excel/Planilhas).
+      * ROLES: lugares que voces querem conhecer (tipo, cidade, link, anotacoes), "quero ir" e "ja fomos" com
+        nota, busca, filtro por tipo, botao de mapa e SORTEADOR ("onde vamos hoje?").
+      * VIAGENS: destino e datas, roteiro dia a dia com horario, ideias sem dia, lista de mala, custos com
+        orcamento (e "lancar em financas"), anotacoes de reserva e a ida no Google Agenda.
 
 COMO ATUALIZAR O QUE JA ESTA NO GITHUB
   1. No repositorio, clique em Add file > Upload files.
   2. Arraste o CONTEUDO desta pasta: todos os arquivos E as pastas "icons" e "fontes". Mantenha o index.html
-     na raiz. Faca Commit changes.
+     na raiz. Faca Commit changes. (Nao precisa gerar um .apk novo.)
   3. Espere 1 a 2 minutos. Abra o app com internet uma vez, feche e abra de novo (o app baixa a versao nova
-     na primeira vez e usa na segunda). Confira em Mais > Sobre: tem que dizer "versao 3".
-
-ALARME DE BATERIA CHEIA (100% ou a % que voce quiser) - fora do P Project
-  Um app instalado pelo navegador nao consegue tocar alarme com ele fechado, entao use o MacroDroid (gratis):
-  1. Instale o MacroDroid na Play Store e permita o que ele pedir.
-  2. Adicionar macro > Gatilho > Bateria/Energia > Nivel da bateria > escolha "maior ou igual" e a % (ex.: 100).
-  3. Acao > Alarme/Notificacao > "Tocar alarme" (ou "Tocar som") ou "Exibir notificacao com som".
-  4. Restricao (opcional): so se estiver carregando.
-  5. Em Configuracoes do Android, deixe o MacroDroid sem economia de bateria, senao o sistema pode fecha-lo.
+     na primeira vez e usa na segunda). Confira em Mais > Sobre: tem que dizer "versao 3.1".
+  Seus dados continuam la. So o TEMA e trocado pelo Minimal (volte ao antigo em Mais > Aparencia > tema).
 
 LIMITES (sinceros)
-  - Arquivos guardados no aparelho ficam presos ao app: se voce limpar os dados do app ou desinstalar, eles somem.
-    Faca o backup em Mais > Backup dos dados > "Salvar arquivos (.zip)". Para arquivos grandes, prefira salvar
-    so o link do Drive.
-  - PDF, Word e outros formatos nao abrem dentro do app (o Android nao deixa um app web mostrar PDF).
-    Ao tocar, o app abre a tela "Abrir com..." para voce escolher o leitor, ou baixa o arquivo.
-    Imagens e .txt abrem dentro do app.
-  - Efeitos de movimento gastam bateria (o da chuva de caracteres e o mais pesado). Se o seu Android estiver com
-    "remover animacoes" ligado, os efeitos ficam parados; em Efeitos ha uma opcao para animar mesmo assim.
-  - O timer, o cronometro e o Pomodoro dentro do app contam enquanto o app esta aberto. Para tocar com o app
-    fechado, mande para o Relogio (botao em cada tela).
-  - Mudar de tema troca tambem os efeitos para os do tema. Ajuste em Efeitos depois.
+  - Financas, lugares e viagens ficam SO neste celular. Se voce limpar os dados do app ou desinstalar, perde
+    tudo. Faca o backup em Mais > Backup dos dados com frequencia. As Financas tambem exportam CSV.
+  - O app nao conecta ao banco: os lancamentos sao manuais. As "observacoes" do relatorio sao regras simples,
+    nao consultoria financeira.
+  - O aviso por Agenda: o quanto antes do horario ele toca depende da configuracao do seu Google Agenda (o
+    link do Agenda usa o lembrete padrao dele; o .ics pede aviso na hora, mas o app de calendario pode ignorar).
+  - Tudo em minusculas inclui o que voce digita (tarefas, nomes) so na exibicao; o texto salvo e o original.
+    Cifras, notas do afinador e campos de digitacao ficam como estao.
+  - Arquivos guardados no aparelho ficam presos ao app (use Mais > Backup > "Salvar arquivos (.zip)").
+  - PDF, Word e outros nao abrem dentro do app; o Android mostra "Abrir com...". Imagens e .txt abrem dentro.
+  - Timer, cronometro e Pomodoro contam com o app aberto; para avisar com ele fechado use o botao de Agenda.
+  - Efeitos de movimento gastam bateria. Estao desligados por padrao no Minimal.
 
-SEUS DADOS
-  Ficam so no celular. O backup JSON (Mais > Backup dos dados) guarda tarefas, notas, pastas, links, tema e
-  efeitos, mas NAO o conteudo dos arquivos; para esses use o zip de arquivos. Os dois backups restauram "por cima",
-  sem apagar o que ja existe nos arquivos.
+ALARME DE BATERIA CHEIA - fora do P Project (MacroDroid)
+  1. Instale o MacroDroid. Adicionar macro > Gatilho > Bateria/Energia > Nivel da bateria > "maior ou igual" 100.
+  2. Acao > Tocar alarme/som (ou notificacao com som). Restricao opcional: so se estiver carregando.
+  3. Xiaomi: ligue "Inicializacao automatica" (Autostart) para o MacroDroid e em Bateria escolha "Sem restricoes".
 
 BARRA DE ENDERECO NO .APK
   Se ainda aparecer, falta publicar o assetlinks.json em https://<seu-usuario>.github.io/.well-known/assetlinks.json
-  (repositorio com o nome <seu-usuario>.github.io; use o arquivo que veio no zip do PWABuilder). Depois desinstale
-  e instale o .apk de novo.
-
-FONTES
-  As fontes incluidas sao livres (OFL/Apache). Detalhes em fontes/LICENCAS.txt.
+  (repositorio com o nome <seu-usuario>.github.io, arquivo vindo do zip do PWABuilder, mais um arquivo vazio
+  .nojekyll e Pages ativado). Depois desinstale e instale o .apk de novo.
 
 NAO TESTADO EM CELULAR DE VERDADE
-  Testei no Chrome do computador, em tela de celular (inclusive offline). Dependem do seu aparelho: os botoes de
-  alarme/timer (Relogio) e Agenda, o compartilhamento de arquivos, a velocidade dos efeitos e o espaco de armazenamento.
-  Se algo nao funcionar, me conte o que aconteceu.
+  Testei no Chrome do computador em tela de celular (inclusive offline). Dependem do seu aparelho: o Google
+  Agenda abrir pelo app (voce confirmou que abre), o download do .ics, o compartilhamento de arquivos, a
+  aparencia exata da fonte do sistema, e o espaco de armazenamento. Se algo nao funcionar, me conte.
+
+FONTES
+  Livres (OFL/Apache). Detalhes em fontes/LICENCAS.txt.

@@ -10,46 +10,52 @@
   PP.tela('aparencia', {
     grupo: 'mais', icone: 'aparencia', titulo: 'Aparência', resumo: function () { var c = PPT.ler(); return (L.TEMAS[c.preset] ? L.TEMAS[c.preset].nome : 'Personalizado'); },
     abrir: function (el) {
-      var cfg = PPT.ler();
+      var cfg = PPT.ler(), lista = h('div'), cores = h('div'), aviso = h('div', { class: 'peq', style: 'margin-top:6px;min-height:1.2em;color:var(--ruim)' });
       function salvar() { store.set('tema', cfg); PPT.aplicar(cfg); avisoContraste(); }
-      var presets = h('div', { class: 'grade' }), aviso = h('div', { class: 'peq', style: 'margin-top:6px;min-height:1.2em' });
-      function avisoContraste() { var c = L.contraste(cfg.acento, cfg.fundo); aviso.textContent = c < 3 ? 'Atenção: a cor de destaque quase some no fundo escolhido (contraste ' + c.toFixed(1) + '). Escolha uma mais clara ou mais escura.' : ''; aviso.style.color = 'var(--ruim)'; }
-      function desenharPresets() {
-        presets.textContent = '';
-        Object.keys(L.TEMAS).forEach(function (k) {
-          var t = L.TEMAS[k];
-          presets.appendChild(h('button', { class: 'b preset' + (cfg.preset === k ? ' on' : ''), onclick: function () { cfg = PPT.dePreset(k, cfg); salvar(); refazerCampos(); desenharPresets(); } },
-            h('i', {}, h('s', { style: 'background:' + t.fundo }), h('s', { style: 'background:' + t.acento })), t.nome));
-        });
-      }
-      function opcoes(sel, lista, atual) { lista.forEach(function (o) { sel.appendChild(h('option', { value: o[0] }, o[1])); }); sel.value = atual; }
+      function avisoContraste() { var c = L.contraste(cfg.acento, cfg.fundo); aviso.textContent = c < 3 ? 'Atenção: a cor de destaque quase some no fundo escolhido (contraste ' + c.toFixed(1) + '). Escolha uma mais clara ou mais escura.' : ''; }
+      function personalizar() { cfg.preset = 'custom'; salvar(); desenhar(); }
+      var nomeCaixa = { auto: 'automática', sim: 'maiúsculas', nao: 'normal' }, nomeEstilo = { '': 'normal', minimal: 'minimal (launcher)', linux: 'terminal linux', cmd: 'prompt de comando' };
+      function tamanhoNome() { var e = +cfg.escala || 100; return e <= 92 ? 'pequeno' : e >= 110 ? 'grande' : 'padrão'; }
+      function fonteNome(k) { return k ? (PPT.FONTES[k] ? PPT.FONTES[k].nome : k) : 'igual ao texto'; }
       var fontesTexto = Object.keys(PPT.FONTES).filter(function (k) { return !PPT.FONTES[k].soTitulo; }).map(function (k) { return [k, PPT.FONTES[k].nome]; }),
         fontesTit = [['', 'Igual ao texto']].concat(Object.keys(PPT.FONTES).map(function (k) { return [k, PPT.FONTES[k].nome]; }));
-      var acento = h('input', { type: 'color', value: cfg.acento }), fundo = h('input', { type: 'color', value: cfg.fundo }),
-        fonte = h('select'), fonteTit = h('select'), caixa = h('select'), estilo = h('select'),
-        raio = h('input', { type: 'range', min: 0, max: 24, value: cfg.raio }), escala = h('input', { type: 'range', min: 85, max: 125, value: cfg.escala }), amostras = h('div', { class: 'amostras' });
-      opcoes(fonte, fontesTexto, cfg.fonte); opcoes(fonteTit, fontesTit, cfg.fonteTit || '');
-      opcoes(caixa, [['auto', 'Automática (depende da fonte)'], ['sim', 'SEMPRE MAIÚSCULAS'], ['nao', 'Normal']], cfg.caixa);
-      opcoes(estilo, [['', 'Normal'], ['linux', 'Terminal Linux (yan@pproject:~$)'], ['cmd', 'Prompt de comando (C:\\>)']], cfg.estilo);
-      function refazerCampos() { acento.value = cfg.acento; fundo.value = cfg.fundo; fonte.value = cfg.fonte; fonteTit.value = cfg.fonteTit || ''; caixa.value = cfg.caixa; estilo.value = cfg.estilo; raio.value = cfg.raio; escala.value = cfg.escala; }
-      function personalizar() { cfg.preset = 'custom'; salvar(); desenharPresets(); }
-      acento.oninput = function () { cfg.acento = acento.value; personalizar(); }; fundo.oninput = function () { cfg.fundo = fundo.value; personalizar(); };
-      fonte.onchange = function () { cfg.fonte = fonte.value; personalizar(); }; fonteTit.onchange = function () { cfg.fonteTit = fonteTit.value; personalizar(); };
-      caixa.onchange = function () { cfg.caixa = caixa.value; personalizar(); }; estilo.onchange = function () { cfg.estilo = estilo.value; personalizar(); };
-      raio.oninput = function () { cfg.raio = +raio.value; personalizar(); }; escala.oninput = function () { cfg.escala = +escala.value; salvar(); };
-      ['#ff7a00', '#00ff66', '#e11d2e', '#22e5ff', '#ff2bd6', '#ffd400', '#a855f7', '#ffffff'].forEach(function (c) {
+      function dlgTamanho() {
+        var fix = h('div', { class: 'dlg-tam' }), neg = h('button', { class: 'dlg-op' + (cfg.neg ? ' on' : '') }, h('i'), 'negrito');
+        function pint() {
+          fix.textContent = '';
+          [['pequeno', 90], ['padrão', 100], ['grande', 115]].forEach(function (o) { fix.appendChild(h('button', { class: 'b' + (tamanhoNome() === o[0] ? ' pri' : ''), onclick: function () { cfg.escala = o[1]; salvar(); pint(); } }, o[0])); });
+          neg.className = 'dlg-op' + (cfg.neg ? ' on' : '');
+        }
+        neg.onclick = function () { cfg.neg = !cfg.neg; salvar(); pint(); };
+        var m = PP.modal([h('div', { class: 'mut' }, 'tamanho do texto'), fix, neg, h('div', { class: 'lin', style: 'margin-top:10px' }, h('button', { class: 'b', onclick: function () { m.fechar(); desenhar(); } }, 'fechar'))]);
+        pint();
+      }
+      function desenhar() {
+        lista.textContent = '';
+        lista.appendChild(PP.linhaConfig('tema', L.TEMAS[cfg.preset] ? L.TEMAS[cfg.preset].nome : 'personalizado', function () {
+          PP.escolher('tema', Object.keys(L.TEMAS).map(function (k) { return [k, L.TEMAS[k].nome]; }), cfg.preset, function (k) { cfg = PPT.dePreset(k, cfg); salvar(); desenhar(); });
+        }));
+        lista.appendChild(PP.linhaConfig('fonte do texto', fonteNome(cfg.fonte), function () { PP.escolher('fonte do texto', fontesTexto, cfg.fonte, function (k) { cfg.fonte = k; personalizar(); }); }));
+        lista.appendChild(PP.linhaConfig('fonte dos títulos', fonteNome(cfg.fonteTit), function () { PP.escolher('fonte dos títulos', fontesTit, cfg.fonteTit || '', function (k) { cfg.fonteTit = k; personalizar(); }); }));
+        lista.appendChild(PP.linhaConfig('tamanho e negrito', tamanhoNome() + (cfg.neg ? ' · negrito' : ''), dlgTamanho));
+        lista.appendChild(PP.linhaConfig('letras dos títulos', nomeCaixa[cfg.caixa], function () { PP.escolher('letras dos títulos', [['auto', 'Automática (depende da fonte)'], ['sim', 'Maiúsculas'], ['nao', 'Normal']], cfg.caixa, function (k) { cfg.caixa = k; personalizar(); }); }));
+        lista.appendChild(PP.linhaConfig('estilo', nomeEstilo[cfg.estilo] || 'normal', function () {
+          PP.escolher('estilo', [['', 'Normal (cartões)'], ['minimal', 'Minimal (launcher)'], ['linux', 'Terminal Linux (yan@pproject:~$)'], ['cmd', 'Prompt de comando (C:\\>)']], cfg.estilo, function (k) { cfg.estilo = k; personalizar(); });
+        }));
+        lista.appendChild(PP.linhaConfig('efeitos visuais', 'abrir →', function () { location.hash = '#/efeitos'; }));
+      }
+      var acento = h('input', { type: 'color', value: cfg.acento }), fundo = h('input', { type: 'color', value: cfg.fundo }), raio = h('input', { type: 'range', min: 0, max: 24, value: cfg.raio }), amostras = h('div', { class: 'amostras' });
+      acento.oninput = function () { cfg.acento = acento.value; cfg.preset = 'custom'; salvar(); }; fundo.oninput = function () { cfg.fundo = fundo.value; cfg.preset = 'custom'; salvar(); };
+      acento.onchange = fundo.onchange = function () { desenhar(); };
+      raio.oninput = function () { cfg.raio = +raio.value; cfg.preset = 'custom'; salvar(); };
+      ['#ffffff', '#ff7a00', '#00ff66', '#e11d2e', '#22e5ff', '#ff2bd6', '#ffd400', '#a855f7'].forEach(function (c) {
         amostras.appendChild(h('button', { class: 'amostra', style: 'background:' + c, 'aria-label': 'Cor ' + c, onclick: function () { cfg.acento = c; acento.value = c; personalizar(); } }));
       });
-      el.appendChild(h('h2', { class: 'sec' }, 'Temas prontos')); el.appendChild(presets);
-      el.appendChild(h('div', { class: 'mut peq', style: 'margin-top:6px' }, 'Cada tema vem com a sua fonte, cores e efeitos. Depois você ajusta o que quiser abaixo e em Efeitos.'));
-      el.appendChild(h('button', { class: 'b', style: 'width:100%;margin-top:10px', onclick: function () { location.hash = '#/efeitos'; } }, '✨ Efeitos visuais (chuva Matrix, CRT, glitch…)'));
-      el.appendChild(h('h2', { class: 'sec', style: 'margin-top:18px' }, 'Ajuste manual'));
-      el.appendChild(h('div', { class: 'painel' }, h('label', { class: 'l', style: 'margin-top:0' }, 'Cor de destaque'), acento, amostras, h('label', { class: 'l' }, 'Cor de fundo'), fundo, aviso,
-        h('label', { class: 'l' }, 'Fonte do texto'), fonte, h('label', { class: 'l' }, 'Fonte dos títulos'), fonteTit, h('label', { class: 'l' }, 'Letras dos títulos'), caixa,
-        h('label', { class: 'l' }, 'Estilo de terminal (prompt nos títulos e lista em linhas)'), estilo,
-        h('label', { class: 'l' }, 'Cantos (reto ← → arredondado)'), raio, h('label', { class: 'l' }, 'Tamanho do texto'), escala));
-      el.appendChild(h('button', { class: 'b', style: 'width:100%', onclick: function () { cfg = PPT.padrao(); salvar(); refazerCampos(); desenharPresets(); } }, 'Voltar ao padrão (Laranja)'));
-      desenharPresets(); avisoContraste();
+      el.appendChild(lista);
+      el.appendChild(h('h2', { class: 'sec' }, 'cores e cantos'));
+      el.appendChild(h('div', { class: 'painel' }, h('label', { class: 'l', style: 'margin-top:0' }, 'Cor de destaque'), acento, amostras, h('label', { class: 'l' }, 'Cor de fundo'), fundo, aviso, h('label', { class: 'l' }, 'Cantos (reto ← → arredondado)'), raio));
+      el.appendChild(h('button', { class: 'b', style: 'width:100%', onclick: function () { cfg = PPT.padrao(); salvar(); acento.value = cfg.acento; fundo.value = cfg.fundo; raio.value = cfg.raio; desenhar(); } }, 'Voltar ao padrão (Minimal)'));
+      desenhar(); avisoContraste();
     }
   });
 
@@ -113,7 +119,7 @@
       el.appendChild(h('div', { class: 'col', style: 'margin-top:12px' },
         h('button', { class: 'b pri', onclick: async function () {
           try { var p = await pacote(); PP.baixar('P-Project-backup-' + PP.hoje() + '.json', p); store.set('backup-ultimo', PP.hoje()); PP.aviso('Backup salvo na pasta de downloads'); } catch (e) { PP.aviso('Erro: ' + e.message); }
-        } }, '⬇ Salvar backup (arquivo)'),
+        } }, 'Salvar backup (arquivo)'),
         h('button', { class: 'b', onclick: function () {
           PP.lerArquivos('.json,application/json', false, async function (a) {
             try {
@@ -123,7 +129,7 @@
               }, 'Restaurar');
             } catch (e) { PP.aviso(e.message); }
           });
-        } }, '⬆ Restaurar de um arquivo'),
+        } }, 'Restaurar de um arquivo'),
         h('button', { class: 'b perigo', onclick: function () { PP.confirmar('Apagar TODOS os dados deste aparelho (tarefas, hábitos, cifras…)? Não dá para desfazer.', function () { store.limpar(); PP.aviso('Dados apagados'); PP.recarregar(); }, 'Apagar tudo'); } }, 'Apagar todos os dados')));
       // ---- arquivos guardados no aparelho (zip) ----
       var info = h('div', { class: 'mut peq' }, 'O backup acima guarda pastas e links, mas não o conteúdo dos arquivos. Para esses, use o zip abaixo. Você pode abrir o zip no computador: ele vem organizado em pastas.');
@@ -144,7 +150,7 @@
               PP.arq.baixarBlob('P-Project-arquivos-' + PP.hoje() + '.zip', new Blob(L.zipMontar(arqs), { type: 'application/zip' }));
               PP.aviso((arqs.length - 1) + ' arquivo(s) no zip' + (falt ? ' · ' + falt + ' não estavam no aparelho' : ''));
             } catch (e) { PP.aviso('Erro: ' + e.message); }
-          } }, '⬇ Salvar arquivos (.zip)' + (nLocais ? ' · ' + nLocais : '')),
+          } }, 'Salvar arquivos (.zip)' + (nLocais ? ' · ' + nLocais : '')),
           h('button', { class: 'b', onclick: function () {
             var inp = h('input', { type: 'file', accept: '.zip,application/zip', style: 'display:none' });
             inp.addEventListener('change', async function () {
@@ -167,7 +173,7 @@
               } catch (e) { PP.aviso(e.message); }
             });
             document.body.appendChild(inp); inp.click(); setTimeout(function () { inp.remove(); }, 120000);
-          } }, '⬆ Restaurar arquivos de um zip'))));
+          } }, 'Restaurar arquivos de um zip'))));
     }
   });
 
@@ -183,9 +189,9 @@
   });
 
   PP.tela('sobre', {
-    grupo: 'mais', icone: 'sobre', titulo: 'Sobre', resumo: function () { return 'versão 3'; },
+    grupo: 'mais', icone: 'sobre', titulo: 'Sobre', resumo: function () { return 'versão 3.1'; },
     abrir: function (el) {
-      el.appendChild(h('div', { class: 'painel' }, h('b', {}, 'P Project (celular) · versão 3'), h('p', { class: 'mut' }, 'Versão para celular do P Project: música (metrônomo, afinador guiado, cifras), produtividade (tarefas, agenda, hábitos, treino, diário, Tempo, Pomodoro, contagem, notas, calculadora), Arquivos (pastas, links do Drive e arquivos no aparelho), terminal, temas, fontes e efeitos visuais.'),
+      el.appendChild(h('div', { class: 'painel' }, h('b', {}, 'P Project (celular) · versão 3.1'), h('p', { class: 'mut' }, 'Versão para celular do P Project: música (metrônomo, afinador guiado, cifras), produtividade (tarefas, agenda, hábitos, treino, diário, Tempo, Pomodoro, contagem, notas, calculadora, porcentagem), Vida (finanças, rolês, viagens), Arquivos (pastas, links do Drive e arquivos no aparelho), terminal, temas, fontes e efeitos visuais.'),
         h('p', { class: 'mut peq' }, 'Os dados ficam só neste aparelho. Use "Backup dos dados" para guardar uma cópia.')));
     }
   });

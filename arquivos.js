@@ -110,20 +110,20 @@
   }
   function menuMais(pasta) {
     var m = PP.modal([h('h2', { class: 'sec' }, 'Adicionar em ' + pasta.nome), h('div', { class: 'col' },
-      h('button', { class: 'b', onclick: function () { m.fechar(); novaPasta(pasta.id); } }, '📁 ' + (pasta.id === 'psicologia' ? 'Nova matéria' : 'Nova pasta')),
-      h('button', { class: 'b', onclick: function () { m.fechar(); lerFiles(function (fs) { guardarArquivos(pasta.id, fs); }); } }, '📄 Arquivo do celular'),
-      h('button', { class: 'b', onclick: function () { m.fechar(); novoLink(pasta.id); } }, '🔗 Link do Drive'),
+      h('button', { class: 'b', onclick: function () { m.fechar(); novaPasta(pasta.id); } }, '' + (pasta.id === 'psicologia' ? 'Nova matéria' : 'Nova pasta')),
+      h('button', { class: 'b', onclick: function () { m.fechar(); lerFiles(function (fs) { guardarArquivos(pasta.id, fs); }); } }, 'Arquivo do celular'),
+      h('button', { class: 'b', onclick: function () { m.fechar(); novoLink(pasta.id); } }, 'Link do Drive'),
       h('button', { class: 'b', onclick: function () { m.fechar(); } }, 'Cancelar'))]);
   }
   function escolherDestino(titulo, ehValido, ok, comRaiz) {
     var d = dados(), col = h('div', { class: 'col' }), m;
     function nivel(pai, rec) {
       d.pastas.filter(function (p) { return p.pai === pai; }).sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); }).forEach(function (p) {
-        if (ehValido(p.id)) col.appendChild(h('button', { class: 'b', style: 'text-align:left;padding-left:' + (14 + rec * 18) + 'px', onclick: function () { m.fechar(); ok(p.id); } }, '📁 ' + p.nome));
+        if (ehValido(p.id)) col.appendChild(h('button', { class: 'b', style: 'text-align:left;padding-left:' + (14 + rec * 18) + 'px', onclick: function () { m.fechar(); ok(p.id); } }, '' + p.nome));
         nivel(p.id, rec + 1);
       });
     }
-    if (comRaiz) col.appendChild(h('button', { class: 'b', style: 'text-align:left', onclick: function () { m.fechar(); ok(null); } }, '🗂 Início (fora de qualquer pasta)'));
+    if (comRaiz) col.appendChild(h('button', { class: 'b', style: 'text-align:left', onclick: function () { m.fechar(); ok(null); } }, 'Início (fora de qualquer pasta)'));
     nivel(null, 0);
     col.appendChild(h('button', { class: 'b', onclick: function () { m.fechar(); } }, 'Cancelar'));
     m = PP.modal([h('h2', { class: 'sec' }, titulo), col]);

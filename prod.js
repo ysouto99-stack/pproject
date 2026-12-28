@@ -32,8 +32,8 @@
           lista.appendChild(h('div', { class: 'item' + (t.feita ? ' feito' : '') },
             h('input', { type: 'checkbox', checked: t.feita, onchange: function (e) { t.feita = e.target.checked; store.set('tarefas', l); desenhar(); } }),
             h('div', { class: 'tx' }, h('b', {}, t.texto), t.prazo ? h('div', { class: 'sub ' + cls }, bonita(t.prazo) + (q ? ' · ' + q : '')) : null),
-            t.prazo && !t.feita ? h('button', { class: 'b peq', 'aria-label': 'Avisar-me', onclick: function () { PP.lembrar({ titulo: t.texto, data: t.prazo, hora: '' }); } }, '⏰') : null,
-            h('button', { class: 'b peq perigo', 'aria-label': 'Apagar', onclick: function () { store.set('tarefas', l.filter(function (x) { return x.id !== t.id; })); desenhar(); } }, '✕')));
+            t.prazo && !t.feita ? h('button', { class: 'b peq', 'aria-label': 'Avisar-me', onclick: function () { PP.lembrar({ titulo: t.texto, data: t.prazo, hora: '' }); } }, 'avisar') : null,
+            h('button', { class: 'b peq perigo', 'aria-label': 'Apagar', onclick: function () { store.set('tarefas', l.filter(function (x) { return x.id !== t.id; })); desenhar(); } }, '×')));
         });
         var feitas = l.filter(function (t) { return t.feita; }).length;
         if (feitas) lista.appendChild(h('button', { class: 'b peq', onclick: function () { store.set('tarefas', l.filter(function (t) { return !t.feita; })); desenhar(); } }, 'Limpar ' + feitas + ' concluída(s)'));
@@ -56,9 +56,9 @@
         var ult = '';
         fut.forEach(function (e) {
           if (e.data !== ult) { ult = e.data; lista.appendChild(h('h2', { class: 'sec' }, e.data === h0 ? 'Hoje · ' + bonita(e.data) : bonita(e.data))); }
-          lista.appendChild(h('div', { class: 'item' }, h('div', { class: 'tx' }, h('b', {}, (e.hora ? e.hora + ' · ' : '') + e.titulo), e.local ? h('div', { class: 'sub' }, '📍 ' + e.local) : null),
-            h('button', { class: 'b peq', 'aria-label': 'Avisar-me', onclick: function () { PP.lembrar({ titulo: e.titulo, data: e.data, hora: e.hora }); } }, '⏰'),
-            h('button', { class: 'b peq perigo', onclick: function () { store.set('agenda', store.get('agenda', []).filter(function (x) { return x.id !== e.id; })); desenhar(); } }, '✕')));
+          lista.appendChild(h('div', { class: 'item' }, h('div', { class: 'tx' }, h('b', {}, (e.hora ? e.hora + ' · ' : '') + e.titulo), e.local ? h('div', { class: 'sub' }, '' + e.local) : null),
+            h('button', { class: 'b peq', 'aria-label': 'Avisar-me', onclick: function () { PP.lembrar({ titulo: e.titulo, data: e.data, hora: e.hora }); } }, 'avisar'),
+            h('button', { class: 'b peq perigo', onclick: function () { store.set('agenda', store.get('agenda', []).filter(function (x) { return x.id !== e.id; })); desenhar(); } }, '×')));
         });
         var passados = ev.length - fut.length;
         if (passados > 0) lista.appendChild(h('button', { class: 'b peq', onclick: function () { PP.confirmar('Apagar ' + passados + ' compromisso(s) que já passaram?', function () { store.set('agenda', store.get('agenda', []).filter(function (e) { return e.data >= hoje(); })); desenhar(); }, 'Apagar'); } }, 'Limpar passados (' + passados + ')'));
@@ -112,7 +112,7 @@
             info = L.diasEntre(L.paraData(base), new Date()) + ' dias limpos';
           } else {
             var seq = L.sequencia(ms, new Date()), meta = hb.meta || 7;
-            info = meta < 7 ? '🔥 ' + semanaAtual(ms) + '/' + meta + ' esta semana' : '🔥 ' + seq + ' dia(s) seguidos';
+            info = meta < 7 ? '' + semanaAtual(ms) + '/' + meta + ' esta semana' : '' + seq + ' dia(s) seguidos';
           }
           var grade = h('div', { class: 'grade-hab' });
           for (var i = 6; i >= 0; i--) {
@@ -123,7 +123,7 @@
               } }, DSEM[d.getDay()], h('br'), d.getDate()));
             })(i);
           }
-          lista.appendChild(h('div', { class: 'painel' }, h('div', { class: 'lin' }, h('div', {}, h('b', {}, (evitar ? '🚫 ' : '') + hb.nome), h('div', { class: 'sub mut peq' }, info + (evitar ? ' · toque no dia que escorregou' : ''))),
+          lista.appendChild(h('div', { class: 'painel' }, h('div', { class: 'lin' }, h('div', {}, h('b', {}, (evitar ? '[evitar] ' : '') + hb.nome), h('div', { class: 'sub mut peq' }, info + (evitar ? ' · toque no dia que escorregou' : ''))),
             h('button', { class: 'b peq fixo', 'aria-label': 'Opções', onclick: function () { opcoes(hb); } }, '⋯')), grade));
         });
       }
@@ -175,7 +175,7 @@
         l.slice().reverse().slice(0, 60).forEach(function (t) {
           if (t.data !== ult) { ult = t.data; hist.appendChild(h('h2', { class: 'sec' }, bonita(t.data))); }
           hist.appendChild(h('div', { class: 'item' }, h('div', { class: 'tx' }, h('b', {}, t.exercicio), h('div', { class: 'sub' }, t.carga + ' kg · ' + t.series + '×' + t.reps)),
-            h('button', { class: 'b peq perigo', onclick: function () { store.set('treino', store.get('treino', []).filter(function (x) { return x.id !== t.id; })); desenhar(); } }, '✕')));
+            h('button', { class: 'b peq perigo', onclick: function () { store.set('treino', store.get('treino', []).filter(function (x) { return x.id !== t.id; })); desenhar(); } }, '×')));
         });
         grafico();
       }
@@ -192,20 +192,20 @@
   });
 
   // ================= DIARIO =================
-  var HUMORES = ['😞', '😕', '😐', '🙂', '😄'];
+  var HUMORES = ['1', '2', '3', '4', '5'];
   PP.tela('diario', {
     grupo: 'prod', icone: 'diario', titulo: 'Diário rápido',
     resumo: function () { return store.get('diario', {})[hoje()] ? 'hoje ✓' : ''; },
     abrir: function (el) {
       var d = store.get('diario', {}), hj = d[hoje()] || { humor: 3, texto: '' }, humor = hj.humor, txt = h('textarea', { placeholder: 'Uma linha sobre o dia…', value: hj.texto }), bs = h('div', { class: 'bolas' }), hist = h('div');
-      function bolas() { bs.textContent = ''; HUMORES.forEach(function (e, i) { bs.appendChild(h('button', { class: 'bola' + (humor === i + 1 ? ' on' : ''), style: 'font-size:24px', onclick: function () { humor = i + 1; bolas(); } }, e)); }); }
+      function bolas() { bs.textContent = ''; HUMORES.forEach(function (e, i) { bs.appendChild(h('button', { class: 'bola' + (humor === i + 1 ? ' on' : ''), onclick: function () { humor = i + 1; bolas(); } }, e)); }); }
       function lista() {
         hist.textContent = ''; var ds = Object.keys(d).sort().reverse().slice(0, 30);
         var mes = hoje().slice(0, 7), mm = Object.keys(d).filter(function (k) { return k.indexOf(mes) === 0; }).map(function (k) { return d[k].humor; });
         if (mm.length) hist.appendChild(h('div', { class: 'painel centro' }, 'Humor médio de ' + MESES[+mes.slice(5) - 1] + ': ', h('b', {}, (mm.reduce(function (a, b) { return a + b; }, 0) / mm.length).toFixed(1) + ' / 5'), ' · ' + mm.length + ' dia(s)'));
-        ds.forEach(function (k) { hist.appendChild(h('div', { class: 'item' }, h('div', { style: 'font-size:26px' }, HUMORES[d[k].humor - 1]), h('div', { class: 'tx' }, h('div', { class: 'sub' }, bonita(k)), d[k].texto))); });
+        ds.forEach(function (k) { hist.appendChild(h('div', { class: 'item' }, h('div', { style: 'min-width:30px;font-size:1.1rem' }, d[k].humor + '/5'), h('div', { class: 'tx' }, h('div', { class: 'sub' }, bonita(k)), d[k].texto))); });
       }
-      el.appendChild(h('label', { class: 'l' }, 'Como foi hoje?')); el.appendChild(bs); el.appendChild(txt);
+      el.appendChild(h('label', { class: 'l' }, 'Como foi hoje? (1 ruim, 5 ótimo)')); el.appendChild(bs); el.appendChild(txt);
       el.appendChild(h('button', { class: 'b pri', style: 'margin-top:10px;width:100%', onclick: function () { d[hoje()] = { humor: humor, texto: txt.value.trim() }; store.set('diario', d); lista(); PP.aviso('Salvo!'); } }, 'Salvar hoje'));
       el.appendChild(h('div', { style: 'height:16px' })); el.appendChild(hist); bolas(); lista();
     }
@@ -240,7 +240,7 @@
       }
       function mostrar() {
         if (!vis.tempo) return;
-        vis.tempo.textContent = fmt(foco.rodando ? foco.fim - Date.now() : foco.resta); vis.modo.textContent = { foco: '🎯 Foco', pausa: '☕ Pausa curta', longa: '🌴 Pausa longa' }[foco.modo]; vis.go.textContent = foco.rodando ? 'Pausar' : 'Iniciar';
+        vis.tempo.textContent = fmt(foco.rodando ? foco.fim - Date.now() : foco.resta); vis.modo.textContent = { foco: 'Foco', pausa: 'Pausa curta', longa: 'Pausa longa' }[foco.modo]; vis.go.textContent = foco.rodando ? 'Pausar' : 'Iniciar';
       }
       function desenhar() {
         corpo.textContent = ''; vis = {};
@@ -248,8 +248,8 @@
         var cont = store.get('pomodoro-conta', {})[hoje()] || 0;
         vis.go.onclick = function () { if (foco.rodando) { foco.resta = foco.fim - Date.now(); foco.rodando = false; } else iniciar(); mostrar(); };
         corpo.appendChild(h('div', { class: 'painel' }, vis.modo, vis.tempo, h('div', { class: 'lin' }, vis.go, h('button', { class: 'b', onclick: function () { trocar(foco.modo); mostrar(); } }, 'Zerar'), h('button', { class: 'b', onclick: function () { trocar(foco.modo === 'foco' ? 'pausa' : 'foco'); desenhar(); } }, 'Pular')),
-          h('button', { class: 'b', style: 'width:100%;margin-top:8px', onclick: function () { PP.timerRelogio(Math.round((foco.rodando ? foco.fim - Date.now() : foco.resta) / 1000), foco.modo === 'foco' ? 'Foco concluído' : 'Pausa acabou'); } }, '⏰ Timer no Relógio do celular (toca com o app fechado)'),
-          h('div', { class: 'centro mut peq', style: 'margin-top:10px' }, '🍅 ' + cont + ' foco(s) concluído(s) hoje')));
+          h('button', { class: 'b', style: 'width:100%;margin-top:8px', onclick: function () { var seg = Math.round((foco.rodando ? foco.fim - Date.now() : foco.resta) / 1000); if (seg < 60) { PP.aviso('Inicie o foco primeiro.'); return; } PP.avisarEm(seg, foco.modo === 'foco' ? 'Foco concluído' : 'Pausa acabou'); } }, 'avisar no Google Agenda quando acabar'),
+          h('div', { class: 'centro mut peq', style: 'margin-top:10px' }, '' + cont + ' foco(s) concluído(s) hoje')));
         var f = h('input', { type: 'number', min: 1, max: 180, value: cfg.foco }), p = h('input', { type: 'number', min: 1, max: 60, value: cfg.pausa }), lg = h('input', { type: 'number', min: 1, max: 90, value: cfg.longa });
         corpo.appendChild(h('div', { class: 'painel' }, h('h2', { class: 'sec' }, 'Minutos'), h('div', { class: 'lin' }, h('div', {}, h('label', { class: 'l' }, 'Foco'), f), h('div', {}, h('label', { class: 'l' }, 'Pausa'), p), h('div', {}, h('label', { class: 'l' }, 'Longa'), lg)),
           h('button', { class: 'b', style: 'margin-top:10px;width:100%', onclick: function () { cfg = { foco: Math.max(1, +f.value || 25), pausa: Math.max(1, +p.value || 5), longa: Math.max(1, +lg.value || 15) }; store.set('pomodoro-cfg', cfg); foco.cfg = cfg; trocar(foco.modo); mostrar(); PP.aviso('Salvo'); } }, 'Salvar tempos')));
@@ -277,8 +277,8 @@
           var d = L.diasEntre(new Date(), L.paraData(c.data));
           lista.appendChild(h('div', { class: 'item' }, h('div', { class: 'tx' }, h('b', {}, c.nome), h('div', { class: 'sub' }, bonita(c.data))),
             h('div', { class: 'centro' }, h('div', { style: 'font-size:26px;font-weight:800', class: d < 0 ? 'mut' : 'hoje' }, d === 0 ? 'hoje' : Math.abs(d)), h('div', { class: 'sub' }, d === 0 ? '' : (d > 0 ? 'dia(s)' : 'dia(s) atrás'))),
-            h('button', { class: 'b peq', 'aria-label': 'Avisar-me', onclick: function () { PP.lembrar({ titulo: c.nome, data: c.data, hora: '' }); } }, '⏰'),
-            h('button', { class: 'b peq perigo', onclick: function () { store.set('contagens', store.get('contagens', []).filter(function (x) { return x.id !== c.id; })); desenhar(); } }, '✕')));
+            h('button', { class: 'b peq', 'aria-label': 'Avisar-me', onclick: function () { PP.lembrar({ titulo: c.nome, data: c.data, hora: '' }); } }, 'avisar'),
+            h('button', { class: 'b peq perigo', onclick: function () { store.set('contagens', store.get('contagens', []).filter(function (x) { return x.id !== c.id; })); desenhar(); } }, '×')));
         });
       }
       function novo() {
@@ -323,6 +323,40 @@
       el.appendChild(h('div', { class: 'painel' }, h('h2', { class: 'sec' }, 'Calculadora'), ex, res));
       el.appendChild(h('div', { class: 'painel' }, h('h2', { class: 'sec' }, 'Conversor'), cat, h('div', { style: 'height:8px' }), val, h('div', { style: 'height:8px' }), h('div', { class: 'lin' }, de, h('span', { class: 'fixo' }, '→'), para), out));
       popular();
+    }
+  });
+
+  // ================= PORCENTAGEM =================
+  PP.tela('percent', {
+    grupo: 'prod', icone: 'percent', titulo: 'Porcentagem', resumo: function () { return 'acertos · x% de y · variação'; },
+    abrir: function (el) {
+      function fmt(n, casas) { return isFinite(n) ? (Math.round(n * 100) / 100).toLocaleString('pt-BR', { maximumFractionDigits: casas == null ? 2 : casas }) : ''; }
+      function num(v) { v = String(v).trim().replace(/\s/g, ''); if (!v) return NaN; if (v.indexOf(',') >= 0) v = v.replace(/\./g, '').replace(',', '.'); var n = Number(v); return isNaN(n) ? NaN : n; }
+      function campo(rotulo, extra) { var i = h('input', Object.assign({ type: 'text', inputmode: 'decimal', autocomplete: 'off' }, extra || {})); return { i: i, bloco: h('div', { style: 'flex:1;min-width:0' }, h('label', { class: 'l', style: 'margin-top:0' }, rotulo), i) }; }
+      function bloco(titulo, campos, calcular, extra) {
+        var res = h('div', { class: 'resultado' }, '—'), q = h('div', { class: 'painel' }, h('h2', { class: 'sec', style: 'margin-top:0' }, titulo));
+        if (extra) q.appendChild(extra.el);
+        q.appendChild(h('div', { class: 'lin', style: 'align-items:flex-start' }, campos.map(function (c) { return c.bloco; })));
+        q.appendChild(res);
+        function atualizar() { var vs = campos.map(function (c) { return num(c.i.value); }), t = vs.some(isNaN) ? '' : calcular(vs); res.textContent = t || '—'; }
+        campos.forEach(function (c) { c.i.addEventListener('input', atualizar); }); if (extra) extra.mudou = atualizar;
+        el.appendChild(q); return q;
+      }
+      // acertos
+      var cp = campo('Perguntas', { placeholder: '40' }), ca = campo('Acertos', { placeholder: '34' });
+      bloco('acertos', [cp, ca], function (v) { var p = L.acertosPerc(v[0], v[1]); return isNaN(p) ? 'confira os números' : fmt(p, 1) + '%'; });
+      // x% de y
+      var c1 = [campo('X (%)', { placeholder: '20' }), campo('Y', { placeholder: '350' })];
+      bloco('x% de y', c1, function (v) { return fmt(L.percentual('de', v[0], v[1])); });
+      var c2 = [campo('X', { placeholder: '45' }), campo('Y', { placeholder: '60' })];
+      bloco('x é quantos % de y', c2, function (v) { var p = L.percentual('quanto', v[0], v[1]); return isNaN(p) ? '' : fmt(p) + '%'; });
+      // aumentar / diminuir
+      var modo = 'aumento', c3 = [campo('X (%)', { placeholder: '10' }), campo('Valor', { placeholder: '200' })], seletor = h('div', { class: 'tab2' }), ex = { el: seletor };
+      [['aumento', 'aumentar'], ['desconto', 'diminuir']].forEach(function (o) { seletor.appendChild(h('button', { class: 'b' + (o[0] === modo ? ' on' : ''), onclick: function (e) { modo = o[0]; Array.prototype.forEach.call(seletor.children, function (x) { x.classList.toggle('on', x === e.currentTarget); }); ex.mudou(); } }, o[1])); });
+      bloco('aumentar ou diminuir y em x%', c3, function (v) { return fmt(L.percentual(modo, v[0], v[1])); }, ex);
+      // variacao
+      var c4 = [campo('De', { placeholder: '80' }), campo('Para', { placeholder: '100' })];
+      bloco('variação entre dois valores', c4, function (v) { var p = L.percentual('variacao', v[0], v[1]); return isNaN(p) ? '' : (p > 0 ? '+' : '') + fmt(p) + '%'; });
     }
   });
 

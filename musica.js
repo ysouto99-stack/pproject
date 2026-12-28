@@ -47,7 +47,7 @@
       el.appendChild(h('div', { class: 'painel' }, h('div', { class: 'lin' }, lbBpm, lbNome), range, bolas,
         h('div', { class: 'lin' }, [['−5', -5], ['−1', -1], ['+1', 1], ['+5', 5]].map(function (p) { return h('button', { class: 'b', onclick: function () { mudar(bpm + p[1]); } }, p[0]); }))));
       el.appendChild(h('div', { class: 'painel' }, h('div', { class: 'lin' }, h('div', {}, h('label', { class: 'l' }, 'Tempos'), numSel), h('div', { class: 'fixo', style: 'margin-top:26px' }, '/'), h('div', {}, h('label', { class: 'l' }, 'Nota'), denSel)),
-        h('label', { class: 'lin', style: 'margin-top:12px' }, subCk, h('span', {}, 'Subdivisão (meia batida)')), h('button', { class: 'b', style: 'width:100%;margin-top:12px;min-height:54px', onclick: function () { var n = tap.add(Date.now()); if (n) mudar(n); } }, '👆 TAP (toque no ritmo)')));
+        h('label', { class: 'lin', style: 'margin-top:12px' }, subCk, h('span', {}, 'Subdivisão (meia batida)')), h('button', { class: 'b', style: 'width:100%;margin-top:12px;min-height:54px', onclick: function () { var n = tap.add(Date.now()); if (n) mudar(n); } }, 'TAP (toque no ritmo)')));
       el.appendChild(h('div', { class: 'lin' }, go));
       el.appendChild(h('p', { class: 'mut peq centro' }, 'O som sai pelo alto-falante do celular. Se não ouvir nada, confira o volume de mídia e o modo silencioso.'));
       texto(); desenharBolas(-1);
@@ -71,7 +71,7 @@
       var cfg = Object.assign({ a4: 440, sel: 'Violão / Guitarra|Padrão', modo: 'guiado' }, store.get('afinador', {}));
       var lista = afinacoes(), afin = lista[0], fixa = -1, stream = null, ac = null, an = null, timer = 0, recentes = [], ultimo = 0, guia = null, mudoAte = 0;
       var sel = h('select'), a4 = h('input', { type: 'number', min: 415, max: 466, value: cfg.a4 }), nota = h('div', { class: 'nota-grande' }, '–'), info = h('div', { class: 'centro mut', style: 'min-height:22px' }),
-        pont = h('div', { class: 'ponteiro' }), cents = h('div', { class: 'centro', style: 'font-weight:700;min-height:24px' }), cordas = h('div', { class: 'bolas' }), msg = h('div', { class: 'centro mut peq', style: 'margin:8px 0' }), liga = h('button', { class: 'b pri', style: 'width:100%;min-height:52px' }, '🎤 Ligar microfone');
+        pont = h('div', { class: 'ponteiro' }), cents = h('div', { class: 'centro', style: 'font-weight:700;min-height:24px' }), cordas = h('div', { class: 'bolas' }), msg = h('div', { class: 'centro mut peq', style: 'margin:8px 0' }), liga = h('button', { class: 'b pri', style: 'width:100%;min-height:52px' }, 'Ligar microfone');
       function popular() {
         lista = afinacoes(); sel.textContent = ''; var grupos = {};
         lista.forEach(function (a, i) { var g = grupos[a.inst] = grupos[a.inst] || h('optgroup', { label: a.inst }); g.appendChild(h('option', { value: i }, a.nome + (a.cordas.length ? '  (' + a.cordas.map(N.semOitava).join(' ') + ')' : ''))); });
@@ -99,7 +99,7 @@ function ouvir(i) {
       var lastR = null, guiaBox = h('div', { class: 'painel', hidden: true }), gTit = h('div', { style: 'font-weight:700' }), gSub = h('div', { class: 'mut peq' }), gBar = h('div', { class: 'progresso' }, h('div'));
       function painelGuia() {
         guiaBox.hidden = !guia; if (!guia) return;
-        if (guia.pronto()) { gTit.textContent = '🎸 Instrumento afinado!'; gSub.textContent = 'Todas as ' + afin.cordas.length + ' cordas ok. Dê uma tocada em acordes para conferir.'; gBar.firstChild.style.width = '100%'; return; }
+        if (guia.pronto()) { gTit.textContent = 'Instrumento afinado!'; gSub.textContent = 'Todas as ' + afin.cordas.length + ' cordas ok. Dê uma tocada em acordes para conferir.'; gBar.firstChild.style.width = '100%'; return; }
         var i = guia.idx, n = afin.cordas.length;
         gTit.textContent = 'Corda ' + L.numeroCorda(i, n) + ' · ' + N.nome(afin.cordas[i]) + '  (' + (i + 1) + ' de ' + n + ')';
         gSub.textContent = stream ? 'Toque só esta corda, solta, e deixe soar. Ao ficar verde por 1 segundo, passo para a próxima.' : 'Ligue o microfone para começar. Você também pode tocar "Ouvir nota" para escutar a referência.';
@@ -139,10 +139,10 @@ function ouvir(i) {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg.textContent = 'Este navegador não libera o microfone aqui. O app precisa estar aberto por https (ou instalado).'; return; }
         navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (s) {
           stream = s; ac = ctxAudio(); var src = ac.createMediaStreamSource(s); an = ac.createAnalyser(); an.fftSize = 4096; src.connect(an);
-          timer = setInterval(ciclo, 90); liga.textContent = '⏹ Desligar microfone'; msg.textContent = 'Ouvindo… toque uma corda por vez e deixe soar.'; PP.manterTela(true);
+          timer = setInterval(ciclo, 90); liga.textContent = 'Desligar microfone'; msg.textContent = 'Ouvindo… toque uma corda por vez e deixe soar.'; PP.manterTela(true);
         }, function (e) { msg.textContent = (e && e.name === 'NotAllowedError') ? 'Permissão do microfone negada. Libere em Configurações do navegador > Permissões do site > Microfone.' : 'Não consegui abrir o microfone (' + (e && e.name) + ').'; });
       }
-      function desligar() { clearInterval(timer); if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; liga.textContent = '🎤 Ligar microfone'; msg.textContent = ''; mostrar(null); PP.manterTela(false); }
+      function desligar() { clearInterval(timer); if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; liga.textContent = 'Ligar microfone'; msg.textContent = ''; mostrar(null); PP.manterTela(false); }
       liga.onclick = function () { ligar(); setTimeout(painelGuia, 400); }; sel.onchange = escolher; a4.oninput = salvar;
       var delBtn = h('button', { class: 'b peq perigo', onclick: function () {
         PP.confirmar('Excluir a afinação "' + afin.nome + '"?', function () { store.set('afinacoes-custom', store.get('afinacoes-custom', []).filter(function (a) { return !(a.nome === afin.nome && (a.inst || 'Minhas afinações') === afin.inst); })); cfg.sel = ''; popular(); }, 'Excluir'); } }, 'Excluir');
@@ -165,7 +165,7 @@ var bAuto = h('button', { class: 'b' }, 'Automático'), bGui = h('button', { cla
       el.appendChild(h('div', { class: 'lin', style: 'margin-top:8px' }, h('button', { class: 'b peq', onclick: nova }, '+ Nova afinação'), delBtn));
       el.appendChild(h('div', { class: 'painel', style: 'margin-top:12px' }, nota, info, h('div', { class: 'medidor' }, h('div', { class: 'zona' }), pont), cents));
       guiaBox.appendChild(gTit); guiaBox.appendChild(gSub); guiaBox.appendChild(gBar);
-      guiaBox.appendChild(h('div', { class: 'lin' }, h('button', { class: 'b peq', onclick: function () { ouvir(); } }, '🔊 Ouvir nota'), h('button', { class: 'b peq', onclick: function () { if (guia) { guia.pular(); desenharCordas(); painelGuia(); } } }, 'Pular'),
+      guiaBox.appendChild(h('div', { class: 'lin' }, h('button', { class: 'b peq', onclick: function () { ouvir(); } }, 'Ouvir nota'), h('button', { class: 'b peq', onclick: function () { if (guia) { guia.pular(); desenharCordas(); painelGuia(); } } }, 'Pular'),
         h('button', { class: 'b peq', onclick: function () { if (guia) { guia.reiniciar(); desenharCordas(); painelGuia(); } } }, 'Reiniciar')));
       el.appendChild(guiaBox); el.appendChild(cordas); el.appendChild(msg); el.appendChild(liga);
       el.appendChild(h('p', { class: 'mut peq centro' }, 'No modo Guiado o app leva você de corda em corda e confere cada uma. No modo Automático ele descobre sozinho qual corda você tocou; toque numa bolinha para fixar uma corda e ouvir a nota de referência.'));
@@ -196,7 +196,7 @@ var bAuto = h('button', { class: 'b' }, 'Automático'), bGui = h('button', { cla
         lista.textContent = '';
         if (!l.length) lista.appendChild(h('div', { class: 'vazio' }, tot ? 'Nada encontrado.' : 'Nenhuma cifra ainda. Use "+ Nova" para colar uma cifra ou "Importar" para trazer arquivos .txt.'));
         l.forEach(function (c) {
-          lista.appendChild(h('div', { class: 'item', onclick: function () { location.hash = '#/cifras/' + c.id; } }, h('div', { style: 'font-size:20px' }, c.fav ? '★' : '♪'),
+          lista.appendChild(h('div', { class: 'item', onclick: function () { location.hash = '#/cifras/' + c.id; } }, h('div', { style: 'font-size:20px' }, c.fav ? '*' : ' '),
             h('div', { class: 'tx' }, h('b', {}, c.titulo), h('div', { class: 'sub' }, [c.artista, c.tags ? '[' + c.tags + ']' : ''].filter(Boolean).join(' · ')))));
         });
       }
@@ -212,7 +212,7 @@ var bAuto = h('button', { class: 'b' }, 'Automático'), bGui = h('button', { cla
       }
       busca.oninput = desenhar; soFav.onchange = desenhar;
       acoes.appendChild(h('button', { class: 'b peq', onclick: importar }, 'Importar')); acoes.appendChild(h('button', { class: 'b pri peq', onclick: function () { editar(null, function (c) { location.hash = '#/cifras/' + c.id; }); } }, '+ Nova'));
-      el.appendChild(busca); el.appendChild(h('label', { class: 'lin', style: 'margin:8px 0' }, h('div', { class: 'fixo' }, soFav), h('span', {}, '★ só favoritas'))); el.appendChild(cont); el.appendChild(lista); desenhar();
+      el.appendChild(busca); el.appendChild(h('label', { class: 'lin', style: 'margin:8px 0' }, h('div', { class: 'fixo' }, soFav), h('span', {}, 'só favoritas'))); el.appendChild(cont); el.appendChild(lista); desenhar();
     }
   });
   function editar(c, depois) {
@@ -244,9 +244,9 @@ var bAuto = h('button', { class: 'b' }, 'Automático'), bGui = h('button', { cla
     function sv() { store.set('cifras-cfg', cfg); }
     var goBtn = h('button', { class: 'b peq', onclick: auto }, '▶ Rolar'), vel = h('input', { type: 'range', min: 1, max: 10, value: cfg.vel, style: 'width:90px;min-height:30px', oninput: function () { cfg.vel = +vel.value; sv(); } });
     var salvarBtn = h('button', { class: 'b peq', onclick: function () { PP.confirmar('Gravar a cifra no tom novo? O texto antigo será substituído.', function () { c.texto = L.transpor(c.texto, st); st = 0; cifras.salvar(cifras.todas().map(function (x) { return x.id === c.id ? c : x; })); desenhar(); PP.aviso('Salvo no tom novo'); }, 'Gravar'); } }, 'Salvar neste tom');
-    var fav = h('button', { class: 'b peq', onclick: function () { c.fav = !c.fav; cifras.salvar(cifras.todas().map(function (x) { return x.id === c.id ? c : x; })); fav.textContent = c.fav ? '★' : '☆'; } }, c.fav ? '★' : '☆');
+    var fav = h('button', { class: 'b peq', onclick: function () { c.fav = !c.fav; cifras.salvar(cifras.todas().map(function (x) { return x.id === c.id ? c : x; })); fav.textContent = c.fav ? '*' : ''; } }, c.fav ? '*' : '');
     acoes.appendChild(fav); acoes.appendChild(h('button', { class: 'b peq', onclick: function () { editar(c, function () { PP.recarregar(); }); } }, 'Editar'));
-    acoes.appendChild(h('button', { class: 'b peq perigo', onclick: function () { PP.confirmar('Apagar "' + c.titulo + '"?', function () { cifras.salvar(cifras.todas().filter(function (x) { return x.id !== c.id; })); history.back(); }, 'Apagar'); } }, '🗑'));
+    acoes.appendChild(h('button', { class: 'b peq perigo', onclick: function () { PP.confirmar('Apagar "' + c.titulo + '"?', function () { cifras.salvar(cifras.todas().filter(function (x) { return x.id !== c.id; })); history.back(); }, 'Apagar'); } }, ''));
     el.appendChild(h('div', { class: 'barra-cifra' }, h('button', { class: 'b peq', onclick: function () { cfg.tam = Math.max(8, cfg.tam - 1); sv(); desenhar(); } }, 'A−'), h('button', { class: 'b peq', onclick: function () { cfg.tam = Math.min(30, cfg.tam + 1); sv(); desenhar(); } }, 'A+'),
       h('button', { class: 'b peq', onclick: function () { passo(-1); } }, 'Tom −'), lbTom, h('button', { class: 'b peq', onclick: function () { passo(1); } }, 'Tom +'), salvarBtn, goBtn, vel));
     if (c.artista) el.appendChild(h('div', { class: 'mut', style: 'margin-bottom:8px' }, c.artista)); el.appendChild(pre); desenhar(); PP.manterTela(true);

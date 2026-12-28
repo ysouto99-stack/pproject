@@ -19,7 +19,7 @@
       if (tim.rodando && tim.fim - Date.now() <= 0) {
         tim.rodando = false; tim.resta = 0;
         PP.bip(880, 0.5); setTimeout(function () { PP.bip(880, 0.5); }, 700); setTimeout(function () { PP.bip(1100, 0.8); }, 1400);
-        PP.aviso('⏱ Timer terminou!');
+        PP.aviso('Timer terminou!');
         try { if (window.Notification && Notification.permission === 'granted') new Notification('Timer terminou!'); } catch (e) {}
         PP.manterTela(false);
       }
@@ -51,17 +51,18 @@
         var ult = store.get('alarme-hora', '07:00'), hora = h('input', { type: 'time', value: ult, style: 'font-size:2rem;text-align:center;min-height:64px' }),
           msg = h('input', { placeholder: 'Nome do alarme (opcional)', value: store.get('alarme-msg', '') });
         function somar(min) { var d = new Date(Date.now() + min * 60000); hora.value = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+        function dados() {
+          var p = (hora.value || '').split(':'); if (p.length < 2) { PP.aviso('Escolha o horário.'); return null; }
+          store.set('alarme-hora', hora.value); store.set('alarme-msg', msg.value.trim());
+          var q = L.proximaOcorrencia(+p[0], +p[1]); q.titulo = msg.value.trim() || 'Alarme P Project'; return q;
+        }
         var atalhos = h('div', { class: 'amostras' });
         [['+10 min', 10], ['+30 min', 30], ['+1 h', 60], ['+2 h', 120]].forEach(function (a) { atalhos.appendChild(h('button', { class: 'b peq', onclick: function () { somar(a[1]); } }, a[0])); });
         corpo.appendChild(h('div', { class: 'painel' }, h('label', { class: 'l', style: 'margin-top:0' }, 'Horário'), hora, atalhos, h('label', { class: 'l' }, 'Nome'), msg,
           h('div', { class: 'col', style: 'margin-top:14px' },
-            h('button', { class: 'b pri', onclick: function () {
-              var p = (hora.value || '').split(':'); if (p.length < 2) { PP.aviso('Escolha o horário.'); return; }
-              store.set('alarme-hora', hora.value); store.set('alarme-msg', msg.value.trim());
-              PP.abrirExterno(L.intentAlarme(+p[0], +p[1], msg.value.trim() || 'P Project')); PP.aviso('Abrindo o Relógio do celular…');
-            } }, '⏰ Criar alarme no Relógio do celular'),
-            h('button', { class: 'b', onclick: function () { PP.abrirExterno(L.intentMostrarAlarmes); } }, 'Ver meus alarmes do Relógio'))));
-        corpo.appendChild(h('p', { class: 'mut peq' }, 'O P Project não toca alarme sozinho quando está fechado (o Android não deixa um app instalado assim fazer isso). Por isso este botão cria o alarme no Relógio do celular, que toca mesmo com tudo fechado. Vale para o próximo horário que chegar, hoje ou amanhã.'));
+            h('button', { class: 'b pri', onclick: function () { var q = dados(); if (q) PP.abrirAgenda(q.titulo, q.data, q.hora, 15); } }, 'Avisar no Google Agenda'),
+            h('button', { class: 'b', onclick: function () { var q = dados(); if (q) PP.baixarIcs(q.titulo, q.data, q.hora, 15, 0); } }, 'Baixar arquivo .ics (aviso na hora)'))));
+        corpo.appendChild(h('p', { class: 'mut peq' }, 'Isto não é um despertador. O P Project instalado pelo navegador não toca com o app fechado e, neste celular, o atalho para o Relógio não abre. O aviso vai para o calendário (vale para o próximo horário que chegar). Quanto antes do horário ele toca depende da configuração da sua Agenda. Para acordar de manhã, use o alarme do próprio Relógio do Xiaomi.'));
       }
       function cronometro() {
         vis.tempo = h('div', { class: 'grande centro', style: 'margin:14px 0;font-variant-numeric:tabular-nums' }); vis.go = h('button', { class: 'b pri', style: 'flex:2' });
@@ -92,13 +93,13 @@
         campo.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var s = L.parseDuracao(campo.value); if (s) { definir(s); campo.value = ''; campo.blur(); } else PP.aviso('Não entendi. Exemplos: 25, 1h30, 45s'); } });
         corpo.appendChild(h('div', { class: 'painel' }, vis.tempo, h('div', { class: 'progresso' }, vis.barra), h('div', { class: 'lin' }, vis.go,
           h('button', { class: 'b', onclick: function () { tim.rodando = false; tim.resta = tim.total; PP.manterTela(false); mostrar(); } }, 'Zerar')), pre, h('div', { style: 'margin-top:10px' }, campo),
-          h('button', { class: 'b', style: 'width:100%;margin-top:10px', onclick: function () { var s = Math.round(restaTimer() / 1000); if (s < 1) { PP.aviso('Escolha um tempo primeiro.'); return; } PP.timerRelogio(s, 'Timer do P Project'); } }, '⏰ Mandar este timer para o Relógio (toca com o app fechado)')));
+          h('button', { class: 'b', style: 'width:100%;margin-top:10px', onclick: function () { var s = Math.round(restaTimer() / 1000); if (s < 60) { PP.aviso('Escolha um tempo de pelo menos 1 minuto.'); return; } PP.avisarEm(s, 'Timer do P Project'); } }, 'Avisar no Google Agenda quando acabar (toca com o app fechado)')));
         var carga = h('input', { type: 'number', min: 1, max: 600, value: store.get('carga-min', 90), inputmode: 'numeric' });
-        corpo.appendChild(h('div', { class: 'painel' }, h('h2', { class: 'sec' }, '⚡ Timer de carga'),
-          h('div', { class: 'mut peq' }, 'Colocou o celular para carregar? Diga em quantos minutos ele costuma encher. O Relógio avisa quando acabar, mesmo com o app fechado.'),
+        corpo.appendChild(h('div', { class: 'painel' }, h('h2', { class: 'sec' }, 'Timer de carga'),
+          h('div', { class: 'mut peq' }, 'Colocou o celular para carregar? Diga em quantos minutos ele costuma encher. O Google Agenda avisa quando acabar, mesmo com o app fechado.'),
           h('label', { class: 'l' }, 'Minutos até carregar'), carga,
           h('button', { class: 'b pri', style: 'width:100%;margin-top:10px', onclick: function () {
-            var m = Math.max(1, Math.min(600, +carga.value || 90)); store.set('carga-min', m); PP.timerRelogio(m * 60, 'Celular carregado? Tire da tomada');
+            var m = Math.max(1, Math.min(600, +carga.value || 90)); store.set('carga-min', m); PP.avisarEm(m * 60, 'Celular carregado? Tire da tomada');
           } }, 'Avisar quando carregar'),
           h('div', { class: 'mut peq', style: 'margin-top:8px' }, 'Isso é um aviso por tempo, não mede a bateria. Para tocar exatamente em 100% (ou na % que você quiser), use o app MacroDroid: veja o LEIA-ME.')));
       }
