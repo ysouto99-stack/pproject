@@ -200,6 +200,84 @@
     if (!/^[\d.+\-*/() ^]+$/.test(s) || s === '') return NaN;
     try { var r = Function('"use strict";return (' + s.replace(/\^/g, '**') + ')')(); return typeof r === 'number' && isFinite(r) ? r : NaN; } catch (e) { return NaN; }
   }
+
+  // ---------- calculadora simples (sem eval; % estilo celular: 200 + 10% = 220) ----------
+  function calcSimples(expr) {
+    var s = String(expr == null ? '' : expr).replace(/,/g, '.').replace(/×|x|X/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/\s+/g, '');
+    if (!s) return NaN;
+    var toks = [], i = 0, m;
+    while (i < s.length) {
+      m = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));
+      if (m) { toks.push({ n: parseFloat(m[1]) }); i += m[1].length; continue; }
+      if ('+-*/()%'.indexOf(s[i]) >= 0) { toks.push({ o: s[i] }); i++; continue; }
+      return NaN;
+    }
+    var p = 0, bad = false;
+    function pk() { return toks[p]; }
+    function op(c) { var t = toks[p]; if (t && t.o === c) { p++; return true; } return false; }
+    function fator() {
+      if (op('-')) { var u = fator(); return { v: -u.v, pct: false }; }
+      if (op('+')) return fator();
+      var r, t = pk();
+      if (!t) { bad = true; return { v: NaN, pct: false }; }
+      if (t.n !== undefined) { p++; r = { v: t.n, pct: false }; }
+      else if (op('(')) { r = expr2(); if (!op(')')) bad = true; r = { v: r.v, pct: false }; }
+      else { bad = true; p++; return { v: NaN, pct: false }; }
+      while (op('%')) r = { v: r.v / 100, pct: true };
+      return r;
+    }
+    function termo() {
+      var a = fator(), n = 1;
+      for (;;) {
+        var t = pk();
+        if (t && (t.o === '*' || t.o === '/')) {
+          p++; var b = fator(); n++;
+          a = { v: t.o === '*' ? a.v * b.v : (b.v === 0 ? NaN : a.v / b.v), pct: false };
+        } else break;
+      }
+      return a;
+    }
+    function expr2() {
+      var a = termo();
+      for (;;) {
+        var t = pk();
+        if (t && (t.o === '+' || t.o === '-')) {
+          p++; var b = termo(), bv = b.pct ? a.v * b.v : b.v;
+          a = { v: t.o === '+' ? a.v + bv : a.v - bv, pct: false };
+        } else break;
+      }
+      return a;
+    }
+    var r = expr2();
+    if (bad || p < toks.length) return NaN;
+    return isFinite(r.v) ? r.v : NaN;
+  }
+  // grade do mes: 6 semanas x 7 dias (domingo primeiro); null fora do mes
+  function calGrade(ano, mes) {
+    var primeiro = new Date(ano, mes, 1).getDay(), n = new Date(ano, mes + 1, 0).getDate(), g = [], sem = [], d;
+    for (d = 0; d < primeiro; d++) sem.push(null);
+    for (d = 1; d <= n; d++) { sem.push(d); if (sem.length === 7) { g.push(sem); sem = []; } }
+    if (sem.length) { while (sem.length < 7) sem.push(null); g.push(sem); }
+    return g;
+  }
+
+  // ---------- hobbys ----------
+  function _iso(d) { return d.getFullYear() + '-' + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1) + '-' + (d.getDate() < 10 ? '0' : '') + d.getDate(); }
+  function inicioSemana(data) { var d = new Date(data + 'T12:00:00'), k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return _iso(d); }   // segunda-feira
+  // valor de uma sessao na medida: 'tempo' (min), 'qtd' ou 'sessoes'
+  function _val(x, medida) { return medida === 'tempo' ? (+x.min || 0) : medida === 'qtd' ? (+x.qtd || 0) : 1; }
+  function hobbySemanas(sessoes, n, medida, hojeIso) {
+    var ini = inicioSemana(hojeIso), out = [], i;
+    for (i = n - 1; i >= 0; i--) { var d = new Date(ini + 'T12:00:00'); d.setDate(d.getDate() - 7 * i); out.push({ ini: _iso(d), v: 0 }); }
+    (sessoes || []).forEach(function (x) { var w = inicioSemana(x.data); out.forEach(function (o) { if (o.ini === w) o.v += _val(x, medida); }); });
+    return out;
+  }
+  function sequenciaDias(datas, hojeIso) {
+    var set = {}, n = 0, d = new Date(hojeIso + 'T12:00:00'); (datas || []).forEach(function (x) { set[x] = 1; });
+    if (!set[_iso(d)]) d.setDate(d.getDate() - 1);
+    while (set[_iso(d)]) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
   var UNIDADES = {
     'Comprimento': { m: 1, km: 1000, cm: 0.01, mm: 0.001, mi: 1609.344, ft: 0.3048, 'in': 0.0254 },
     'Peso': { kg: 1, g: 0.001, lb: 0.45359237, oz: 0.028349523125, t: 1000 },
@@ -525,7 +603,7 @@
     semAcento: semAcento, arqPadrao: arqPadrao, arqPasta: arqPasta, arqCaminho: arqCaminho, arqDescendentes: arqDescendentes, arqPodeMover: arqPodeMover, arqBuscar: arqBuscar,
     arqNomeSeguro: arqNomeSeguro, arqNomeUnico: arqNomeUnico, tamanhoBonito: tamanhoBonito, ehLinkWeb: ehLinkWeb,
     crc32: crc32, zipMontar: zipMontar, zipLer: zipLer, comandoAnalisar: comandoAnalisar, parseHora: parseHora, parseDuracao: parseDuracao, duracaoBonita: duracaoBonita,
-    percentual: percentual, acertosPerc: acertosPerc, proximaOcorrencia: proximaOcorrencia, depoisDe: depoisDe, icsEvento: icsEvento,
+    hobbySemanas: hobbySemanas, sequenciaDias: sequenciaDias, inicioSemana: inicioSemana, calcSimples: calcSimples, calGrade: calGrade, percentual: percentual, acertosPerc: acertosPerc, proximaOcorrencia: proximaOcorrencia, depoisDe: depoisDe, icsEvento: icsEvento,
     parseValor: parseValor, fmtBRL: fmtBRL, addMeses: addMeses, parcelar: parcelar, finResumo: finResumo, mesAnterior: mesAnterior, finSeries: finSeries, finOrcamento: finOrcamento, diasDoMes: diasDoMes, finPrevisao: finPrevisao, fixosPendentes: fixosPendentes, regra503020: regra503020, finCsv: finCsv,
     sortear: sortear, viagemDias: viagemDias, MALA_PADRAO: MALA_PADRAO };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PPL = api;

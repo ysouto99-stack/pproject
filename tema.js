@@ -11,7 +11,7 @@
   var MONO = 'ui-monospace,"Cascadia Mono",Menlo,Consolas,"DejaVu Sans Mono","Courier New",monospace';
   // maius: titulos em caixa alta por padrao; soTitulo: larga demais para o texto corrido
   var FONTES = {
-    sistema: { nome: 'Monoespaçada do sistema (como o launcher)', css: 'monospace,monospace', maius: false },
+    sistema: { nome: 'Monoespaçada do sistema (como o launcher)', css: "ui-monospace,SFMono-Regular,Menlo,monospace,monospace", maius: false },
     sans: { nome: 'Moderna (sistema)', css: SANS, maius: false },
     mono: { nome: 'Monoespaçada (sistema)', css: MONO, maius: true },
     jetbrains: { nome: 'JetBrains Mono', css: '"JetBrains Mono",' + MONO, maius: true },
@@ -93,6 +93,11 @@
     diario: 'M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14',
     pomodoro: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 1.5M9 2h6',
     contagem: 'M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9',
+    calendario: 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01',
+    receitas: 'M6 3v8a3 3 0 0 0 3 3v7M9 3v6M12 3v8a3 3 0 0 1-3 3M17 3c-2 2-2 6 0 8v10',
+    hobbys: 'M3 20h18M6 20v-6M11 20V8M16 20v-9M21 20V4',
+    estudar: 'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5',
+    compras: 'M3 4h2l2.5 11h10L20 7H6.5M9 20h.01M17 20h.01',
     notas: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h6M9 16h6',
     calc: 'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01',
     metronomo: 'M8 21h8l-2.5-17h-3zM12 16l4-8M10 11h4',

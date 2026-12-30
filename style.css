@@ -219,3 +219,21 @@ body.est-min .dia{border-radius:0;border:1px solid var(--borda);background:trans
 body.est-min .preset.on{outline:1px solid var(--txt)}
 body.est-min .amostra{border-radius:0}
 body.est-min a.trilha{color:var(--txt)}
+
+/* ===== v3.2 ===== */
+.leitor{position:absolute;inset:0;background:var(--bg);z-index:14;overflow-y:auto;padding:14px;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch}
+.leitor>*{flex:none}.leitor>textarea{flex:1 0 auto}
+.nota-previa{white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;margin:6px 0;cursor:pointer;text-transform:none}
+body.est-min .nota-previa{text-transform:none}
+.teclado{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.teclado .b{font-size:1.4rem;min-height:58px;padding:0}
+.teclado .b.op{color:var(--or)}
+.cal-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:8px 0 12px}
+.cal-dsem{text-align:center;font-size:.7rem;color:var(--mut);padding:4px 0}
+.cal-dia{position:relative;aspect-ratio:1/1;background:transparent;color:var(--txt);border:1px solid var(--borda);font:inherit;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.cal-dia.hoje{border-color:var(--txt);font-weight:700}
+.cal-dia.sel{background:var(--txt);color:var(--bg)}
+.cal-pt{position:absolute;bottom:4px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor}
+.cal-vazio{aspect-ratio:1/1}
+body.est-min .cal-dia{border-radius:0}
+.nav-mes{display:flex;align-items:center;gap:8px}

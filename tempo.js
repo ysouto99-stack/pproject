@@ -62,6 +62,7 @@
           h('div', { class: 'col', style: 'margin-top:14px' },
             h('button', { class: 'b pri', onclick: function () { var q = dados(); if (q) PP.abrirAgenda(q.titulo, q.data, q.hora, 15); } }, 'Avisar no Google Agenda'),
             h('button', { class: 'b', onclick: function () { var q = dados(); if (q) PP.baixarIcs(q.titulo, q.data, q.hora, 15, 0); } }, 'Baixar arquivo .ics (aviso na hora)'))));
+        corpo.appendChild(h('div', { class: 'painel' }, h('b', {}, 'Para um alarme de verdade'), h('p', { class: 'mut peq' }, 'Um app instalado pelo navegador não toca com o celular bloqueado. Use o relógio do aparelho, ou o MacroDroid (Android) com gatilho de horário e ação "tocar alarme"/"tocar som". O botão acima serve para um aviso no calendário.')));
         corpo.appendChild(h('p', { class: 'mut peq' }, 'Isto não é um despertador. O P Project instalado pelo navegador não toca com o app fechado e, neste celular, o atalho para o Relógio não abre. O aviso vai para o calendário (vale para o próximo horário que chegar). Quanto antes do horário ele toca depende da configuração da sua Agenda. Para acordar de manhã, use o alarme do próprio Relógio do Xiaomi.'));
       }
       function cronometro() {

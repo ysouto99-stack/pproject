@@ -174,6 +174,46 @@
             });
             document.body.appendChild(inp); inp.click(); setTimeout(function () { inp.remove(); }, 120000);
           } }, 'Restaurar arquivos de um zip'))));
+
+      // ---- fotos e audios (receitas e notas) ----
+      function idsMidia() {
+        var ids = []; store.get('receitas', []).forEach(function (r) { if (r.foto) ids.push({ id: 'rec-' + r.id, ext: 'jpg' }); });
+        store.get('notas', []).forEach(function (n) { (n.audios || []).forEach(function (a) { ids.push({ id: a, ext: 'audio' }); }); });
+        return ids;
+      }
+      var nMid = idsMidia().length;
+      el.appendChild(h('div', { class: 'painel', style: 'margin-top:16px' }, h('h2', { class: 'sec' }, 'Fotos de receitas e áudios de notas'),
+        h('div', { class: 'mut peq' }, 'O backup em arquivo (.json) guarda os textos, mas não as fotos nem os áudios. Para eles, use este zip. Ao restaurar, use também o .json para recuperar os textos.'),
+        h('div', { class: 'col', style: 'margin-top:10px' },
+          h('button', { class: 'b pri', onclick: async function () {
+            try {
+              var lista = idsMidia(), arqs = [], man = [];
+              for (var i = 0; i < lista.length; i++) {
+                var b = await PP.arq.blobGet(lista[i].id); if (!b) continue;
+                var ext = lista[i].ext === 'audio' ? ((b.type || '').indexOf('mp4') >= 0 ? 'm4a' : (b.type || '').indexOf('ogg') >= 0 ? 'ogg' : 'webm') : 'jpg', nome = 'midia/' + lista[i].id + '.' + ext;
+                arqs.push({ nome: nome, dados: new Uint8Array(await b.arrayBuffer()) }); man.push({ id: lista[i].id, zip: nome, mime: b.type || '' });
+              }
+              if (!arqs.length) { PP.aviso('Não há fotos nem áudios guardados.'); return; }
+              arqs.unshift({ nome: 'pp-midia.json', dados: new TextEncoder().encode(JSON.stringify({ app: 'P Project', tipo: 'midia', versao: 1, quando: new Date().toISOString(), itens: man })) });
+              PP.arq.baixarBlob('P-Project-midia-' + PP.hoje() + '.zip', new Blob(L.zipMontar(arqs), { type: 'application/zip' }));
+              PP.aviso((arqs.length - 1) + ' arquivo(s) no zip');
+            } catch (e) { PP.aviso('Erro: ' + e.message); }
+          } }, 'Salvar fotos e áudios (.zip)' + (nMid ? ' · ' + nMid : '')),
+          h('button', { class: 'b', onclick: function () {
+            var inp = h('input', { type: 'file', accept: '.zip,application/zip', style: 'display:none' });
+            inp.addEventListener('change', async function () {
+              var f = inp.files[0]; inp.remove(); if (!f) return;
+              try {
+                var ents = L.zipLer(new Uint8Array(await f.arrayBuffer())), mn = ents.filter(function (e) { return e.nome === 'pp-midia.json'; })[0];
+                if (!mn) throw new Error('Esse zip não é um backup de fotos e áudios do P Project.');
+                var o = JSON.parse(new TextDecoder().decode(mn.dados)); if (o.app !== 'P Project' || o.tipo !== 'midia' || !Array.isArray(o.itens)) throw new Error('Backup inválido.');
+                var n = 0;
+                for (var i = 0; i < o.itens.length; i++) { var it = o.itens[i], e = ents.filter(function (x) { return x.nome === it.zip; })[0]; if (!e) continue; await PP.arq.blobPut(it.id, new Blob([e.dados], { type: it.mime || '' })); n++; }
+                PP.aviso(n + ' arquivo(s) restaurado(s)'); PP.recarregar();
+              } catch (e) { PP.aviso(e.message); }
+            });
+            document.body.appendChild(inp); inp.click(); setTimeout(function () { inp.remove(); }, 120000);
+          } }, 'Restaurar fotos e áudios de um zip'))));
     }
   });
 
@@ -189,9 +229,9 @@
   });
 
   PP.tela('sobre', {
-    grupo: 'mais', icone: 'sobre', titulo: 'Sobre', resumo: function () { return 'versão 3.1'; },
+    grupo: 'mais', icone: 'sobre', titulo: 'Sobre', resumo: function () { return 'versão 3.2'; },
     abrir: function (el) {
-      el.appendChild(h('div', { class: 'painel' }, h('b', {}, 'P Project (celular) · versão 3.1'), h('p', { class: 'mut' }, 'Versão para celular do P Project: música (metrônomo, afinador guiado, cifras), produtividade (tarefas, agenda, hábitos, treino, diário, Tempo, Pomodoro, contagem, notas, calculadora, porcentagem), Vida (finanças, rolês, viagens), Arquivos (pastas, links do Drive e arquivos no aparelho), terminal, temas, fontes e efeitos visuais.'),
+      el.appendChild(h('div', { class: 'painel' }, h('b', {}, 'P Project (celular) · versão 3.2'), h('p', { class: 'mut' }, 'Versão para celular do P Project: música (metrônomo, afinador guiado, cifras), produtividade (tarefas, agenda, hábitos, treino, diário, Tempo, Pomodoro, contagem, notas, calendário, calculadora, porcentagem), Vida (finanças, rolês, viagens, receitas, hobbys, estudos, compras), Arquivos (pastas, links do Drive e arquivos no aparelho), terminal, temas, fontes e efeitos visuais.'),
         h('p', { class: 'mut peq' }, 'Os dados ficam só neste aparelho. Use "Backup dos dados" para guardar uma cópia.')));
     }
   });

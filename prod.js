@@ -291,72 +291,125 @@
   });
 
   // ================= NOTAS =================
+  function fonteNota() { var n = +store.get('nota-fonte', 18); return n >= 12 && n <= 40 ? n : 18; }
   PP.tela('notas', {
     grupo: 'prod', icone: 'notas', titulo: 'Anotações rápidas',
     resumo: function () { var n = store.get('notas', []).length; return n ? n + (n === 1 ? ' nota' : ' notas') : ''; },
     abrir: function (el) {
-      var txt = h('textarea', { placeholder: 'Escreva e salve…' }), lista = h('div');
+      var txt = h('textarea', { placeholder: 'Escreva, dite ou grave…' }), lista = h('div'), pend = [];
+      var pendBox = h('div', { class: 'sub mut peq' });
+      function guardaAudio(nota, blob) {
+        nota.audios = nota.audios || []; var id = 'aud-' + nota.id + '-' + uid();
+        return PP.arq.blobPut(id, blob).then(function () { nota.audios.push(id); });
+      }
+      function leitor(n) {
+        var l = store.get('notas', []), nota = l.filter(function (x) { return x.id === n.id; })[0]; if (!nota) return;
+        var tam = fonteNota(), ta = h('textarea', { class: 'nota-grande', value: nota.texto, style: 'font-size:' + tam + 'px;line-height:1.5;flex:1;min-height:55vh;width:100%' });
+        var audios = h('div');
+        function salvar() { nota.texto = ta.value; store.set('notas', l); }
+        ta.addEventListener('input', salvar); ta.addEventListener('change', salvar);
+        function desenharAudios() {
+          audios.textContent = ''; (nota.audios || []).forEach(function (id) {
+            audios.appendChild(h('div', { class: 'lin', style: 'margin:6px 0' }, h('div', { style: 'flex:1;min-width:0' }, PP.midia.elemento(id, 'audio')),
+              h('button', { class: 'b peq perigo', onclick: function () { PP.confirmar('Apagar esta gravação?', function () { nota.audios = nota.audios.filter(function (x) { return x !== id; }); store.set('notas', l); PP.arq.blobDel(id); desenharAudios(); }, 'Apagar'); } }, '×')));
+          });
+        }
+        function mudaTam(d) { tam = Math.max(12, Math.min(40, tam + d)); store.set('nota-fonte', tam); ta.style.fontSize = tam + 'px'; rot.textContent = tam; }
+        var rot = h('span', { class: 'fixo', style: 'min-width:28px;text-align:center' }, tam);
+        var ov = h('div', { class: 'leitor' },
+          h('div', { class: 'lin', style: 'align-items:center;gap:8px;margin-bottom:8px' },
+            h('button', { class: 'b peq', onclick: function () { salvar(); ov.remove(); desenhar(); } }, '← voltar'),
+            h('span', { class: 'fixo mut peq' }, bonita(nota.data)), h('span', { style: 'flex:1' }),
+            h('button', { class: 'b peq', 'aria-label': 'Diminuir letra', onclick: function () { mudaTam(-2); } }, 'A−'), rot,
+            h('button', { class: 'b peq', 'aria-label': 'Aumentar letra', onclick: function () { mudaTam(2); } }, 'A+')),
+          ta,
+          h('div', { style: 'margin-top:8px' }, PP.voz.botoes(ta, function (blob) { guardaAudio(nota, blob).then(function () { store.set('notas', l); desenharAudios(); PP.aviso('Gravação salva na nota.'); }); })),
+          audios);
+        desenharAudios(); document.getElementById('app').appendChild(ov);
+      }
       function desenhar() {
         var l = store.get('notas', []); lista.textContent = ''; if (!l.length) lista.appendChild(vazio('Sem notas ainda.'));
         l.slice().reverse().forEach(function (n) {
-          var ta = h('textarea', { value: n.texto, style: 'min-height:70px', onchange: function () { n.texto = ta.value; store.set('notas', l); } });
-          lista.appendChild(h('div', { class: 'painel' }, h('div', { class: 'sub mut peq' }, bonita(n.data)), ta, h('button', { class: 'b peq perigo', style: 'margin-top:8px', onclick: function () { PP.confirmar('Apagar esta nota?', function () { store.set('notas', l.filter(function (x) { return x.id !== n.id; })); desenhar(); }, 'Apagar'); } }, 'Apagar')));
+          var na = (n.audios || []).length;
+          lista.appendChild(h('div', { class: 'painel' }, h('div', { class: 'sub mut peq' }, bonita(n.data) + (na ? ' · ' + na + ' áudio' + (na > 1 ? 's' : '') : '')),
+            h('div', { class: 'nota-previa', onclick: function () { leitor(n); } }, n.texto || '(vazia)'),
+            h('div', { class: 'lin', style: 'margin-top:8px' }, h('button', { class: 'b peq', onclick: function () { leitor(n); } }, 'ler / editar'),
+              h('button', { class: 'b peq perigo', onclick: function () { PP.confirmar('Apagar esta nota?', function () { (n.audios || []).forEach(function (id) { PP.arq.blobDel(id); }); store.set('notas', store.get('notas', []).filter(function (x) { return x.id !== n.id; })); desenhar(); }, 'Apagar'); } }, 'Apagar'))));
         });
       }
-      el.appendChild(txt); el.appendChild(h('button', { class: 'b pri', style: 'margin:8px 0 16px;width:100%', onclick: function () { if (!txt.value.trim()) return; var l = store.get('notas', []); l.push({ id: uid(), data: hoje(), texto: txt.value.trim() }); store.set('notas', l); txt.value = ''; desenhar(); } }, 'Salvar nota'));
+      function salvarNova() {
+        if (!txt.value.trim() && !pend.length) return;
+        var l = store.get('notas', []), nota = { id: uid(), data: hoje(), texto: txt.value.trim() };
+        var feitos = pend.map(function (b) { return guardaAudio(nota, b); });
+        Promise.all(feitos).then(function () { l.push(nota); store.set('notas', l); txt.value = ''; pend = []; pendBox.textContent = ''; desenhar(); });
+      }
+      el.appendChild(txt);
+      el.appendChild(h('div', { style: 'margin-top:8px' }, PP.voz.botoes(txt, function (b) { pend.push(b); pendBox.textContent = pend.length + ' gravação(ões) pronta(s) para anexar à nota'; })));
+      el.appendChild(pendBox);
+      el.appendChild(h('button', { class: 'b pri', style: 'margin:8px 0 16px;width:100%', onclick: salvarNova }, 'Salvar nota'));
+      if (!PP.voz.suportaDitado) el.appendChild(h('div', { class: 'sub mut peq', style: 'margin-bottom:10px' }, 'Ditado indisponível neste navegador. O microfone do teclado funciona em qualquer campo.'));
       el.appendChild(lista); desenhar();
     }
   });
 
-  // ================= CALCULADORA / CONVERSOR =================
+  // ================= CALCULADORA =================
   PP.tela('calc', {
-    grupo: 'prod', icone: 'calc', titulo: 'Calculadora e conversor', resumo: function () { return ''; },
+    grupo: 'prod', icone: 'calc', titulo: 'Calculadora', resumo: function () { return ''; },
     abrir: function (el) {
-      function fmt(n) { return isFinite(n) ? (Math.round(n * 1e8) / 1e8).toLocaleString('pt-BR', { maximumFractionDigits: 8 }) : '—'; }
-      var ex = h('input', { placeholder: 'ex.: 20% de 350 · 350 + 10% · (2+3)*4', inputmode: 'text', autocapitalize: 'off' }), res = h('div', { class: 'grande centro', style: 'font-size:44px;margin:12px 0;overflow-wrap:anywhere' }, '');
-      ex.addEventListener('input', function () { var v = L.calcular(ex.value); res.textContent = ex.value.trim() ? (isNaN(v) ? '…' : fmt(v)) : ''; });
-      var cats = Object.keys(L.UNIDADES).concat(['Temperatura']), cat = h('select', {}, cats.map(function (c) { return h('option', {}, c); })), de = h('select'), para = h('select'), val = h('input', { type: 'number', inputmode: 'decimal', value: '1' }), out = h('div', { class: 'grande centro', style: 'font-size:38px;margin:10px 0;overflow-wrap:anywhere' });
-      function un() { return cat.value === 'Temperatura' ? ['°C', '°F', 'K'] : Object.keys(L.UNIDADES[cat.value]); }
-      function popular() { [de, para].forEach(function (s, i) { s.textContent = ''; un().forEach(function (u) { s.appendChild(h('option', {}, u)); }); s.selectedIndex = Math.min(i, un().length - 1); }); conv(); }
-      function conv() { var v = parseFloat(String(val.value).replace(',', '.')); out.textContent = isNaN(v) ? '' : fmt(L.converter(cat.value, v, de.value, para.value)) + ' ' + para.value; }
-      cat.addEventListener('change', popular); [de, para, val].forEach(function (x) { x.addEventListener('input', conv); });
-      el.appendChild(h('div', { class: 'painel' }, h('h2', { class: 'sec' }, 'Calculadora'), ex, res));
-      el.appendChild(h('div', { class: 'painel' }, h('h2', { class: 'sec' }, 'Conversor'), cat, h('div', { style: 'height:8px' }), val, h('div', { style: 'height:8px' }), h('div', { class: 'lin' }, de, h('span', { class: 'fixo' }, '→'), para), out));
-      popular();
+      function fmt(n) { return (Math.round(n * 1e10) / 1e10).toLocaleString('pt-BR', { maximumFractionDigits: 10, useGrouping: false }); }
+      var expr = '', hist = store.get('calc-hist', []);
+      var tela = h('div', { class: 'cifra', style: 'font-size:26px;text-align:right;min-height:34px;overflow-wrap:anywhere' }, ''), res = h('div', { class: 'cifra', style: 'font-size:46px;text-align:right;min-height:56px;overflow-wrap:anywhere' }, '0'), listaH = h('div');
+      function atualizar() {
+        tela.textContent = expr;
+        if (!expr) { res.textContent = '0'; return; }
+        var v = L.calcSimples(expr); res.textContent = isNaN(v) ? (/\/\s*0(?![\d.,])/.test(expr.replace(/÷/g, '/')) ? 'erro' : '…') : fmt(v);
+      }
+      function igual() {
+        if (!expr) return; var v = L.calcSimples(expr);
+        if (isNaN(v)) { res.textContent = 'erro'; return; }
+        hist.unshift({ e: expr, r: fmt(v) }); hist = hist.slice(0, 20); store.set('calc-hist', hist); expr = fmt(v); atualizar(); histo();
+      }
+      function histo() {
+        listaH.textContent = ''; if (!hist.length) return;
+        listaH.appendChild(h('div', { class: 'cab-sec' }, 'histórico', h('a', { href: '#', onclick: function (e) { e.preventDefault(); hist = []; store.set('calc-hist', hist); histo(); } }, 'limpar')));
+        hist.forEach(function (x) { listaH.appendChild(h('div', { class: 'item', onclick: function () { expr = x.r; atualizar(); } }, h('div', { class: 'tx' }, h('div', { class: 'sub' }, x.e), h('b', {}, '= ' + x.r)))); });
+      }
+      function tecla(t) {
+        if (t === 'C') expr = ''; else if (t === '⌫') expr = expr.slice(0, -1); else if (t === '=') { igual(); return; }
+        else if (t === ',') { var ult = expr.split(/[+\-×÷()%]/).pop(); if (ult.indexOf(',') >= 0) return; expr += ult === '' ? '0,' : ','; }
+        else expr += t;
+        atualizar();
+      }
+      var teclas = ['C', '⌫', '%', '÷', '7', '8', '9', '×', '4', '5', '6', '-', '1', '2', '3', '+', '(', '0', ',', ')'];
+      var grade = h('div', { class: 'teclado' }, teclas.map(function (t) { return h('button', { class: 'b' + ('÷×-+'.indexOf(t) >= 0 ? ' op' : ''), onclick: function () { tecla(t); }, 'aria-label': t === '⌫' ? 'Apagar' : t }, t); }));
+      el.appendChild(h('div', { class: 'painel' }, tela, res));
+      el.appendChild(grade); el.appendChild(h('button', { class: 'b pri', style: 'width:100%;margin-top:8px;font-size:22px', onclick: igual }, '='));
+      el.appendChild(h('div', { class: 'sub mut peq', style: 'margin:8px 0' }, 'Porcentagem como no celular: 200 + 10% = 220.'));
+      el.appendChild(listaH); atualizar(); histo();
     }
   });
 
-  // ================= PORCENTAGEM =================
+  // ================= PORCENTAGEM (acertos) =================
   PP.tela('percent', {
-    grupo: 'prod', icone: 'percent', titulo: 'Porcentagem', resumo: function () { return 'acertos · x% de y · variação'; },
+    grupo: 'prod', icone: 'percent', titulo: 'Porcentagem', resumo: function () { return 'acertos'; },
     abrir: function (el) {
-      function fmt(n, casas) { return isFinite(n) ? (Math.round(n * 100) / 100).toLocaleString('pt-BR', { maximumFractionDigits: casas == null ? 2 : casas }) : ''; }
       function num(v) { v = String(v).trim().replace(/\s/g, ''); if (!v) return NaN; if (v.indexOf(',') >= 0) v = v.replace(/\./g, '').replace(',', '.'); var n = Number(v); return isNaN(n) ? NaN : n; }
-      function campo(rotulo, extra) { var i = h('input', Object.assign({ type: 'text', inputmode: 'decimal', autocomplete: 'off' }, extra || {})); return { i: i, bloco: h('div', { style: 'flex:1;min-width:0' }, h('label', { class: 'l', style: 'margin-top:0' }, rotulo), i) }; }
-      function bloco(titulo, campos, calcular, extra) {
-        var res = h('div', { class: 'resultado' }, '—'), q = h('div', { class: 'painel' }, h('h2', { class: 'sec', style: 'margin-top:0' }, titulo));
-        if (extra) q.appendChild(extra.el);
-        q.appendChild(h('div', { class: 'lin', style: 'align-items:flex-start' }, campos.map(function (c) { return c.bloco; })));
-        q.appendChild(res);
-        function atualizar() { var vs = campos.map(function (c) { return num(c.i.value); }), t = vs.some(isNaN) ? '' : calcular(vs); res.textContent = t || '—'; }
-        campos.forEach(function (c) { c.i.addEventListener('input', atualizar); }); if (extra) extra.mudou = atualizar;
-        el.appendChild(q); return q;
-      }
-      // acertos
-      var cp = campo('Perguntas', { placeholder: '40' }), ca = campo('Acertos', { placeholder: '34' });
-      bloco('acertos', [cp, ca], function (v) { var p = L.acertosPerc(v[0], v[1]); return isNaN(p) ? 'confira os números' : fmt(p, 1) + '%'; });
-      // x% de y
-      var c1 = [campo('X (%)', { placeholder: '20' }), campo('Y', { placeholder: '350' })];
-      bloco('x% de y', c1, function (v) { return fmt(L.percentual('de', v[0], v[1])); });
-      var c2 = [campo('X', { placeholder: '45' }), campo('Y', { placeholder: '60' })];
-      bloco('x é quantos % de y', c2, function (v) { var p = L.percentual('quanto', v[0], v[1]); return isNaN(p) ? '' : fmt(p) + '%'; });
-      // aumentar / diminuir
-      var modo = 'aumento', c3 = [campo('X (%)', { placeholder: '10' }), campo('Valor', { placeholder: '200' })], seletor = h('div', { class: 'tab2' }), ex = { el: seletor };
-      [['aumento', 'aumentar'], ['desconto', 'diminuir']].forEach(function (o) { seletor.appendChild(h('button', { class: 'b' + (o[0] === modo ? ' on' : ''), onclick: function (e) { modo = o[0]; Array.prototype.forEach.call(seletor.children, function (x) { x.classList.toggle('on', x === e.currentTarget); }); ex.mudou(); } }, o[1])); });
-      bloco('aumentar ou diminuir y em x%', c3, function (v) { return fmt(L.percentual(modo, v[0], v[1])); }, ex);
-      // variacao
-      var c4 = [campo('De', { placeholder: '80' }), campo('Para', { placeholder: '100' })];
-      bloco('variação entre dois valores', c4, function (v) { var p = L.percentual('variacao', v[0], v[1]); return isNaN(p) ? '' : (p > 0 ? '+' : '') + fmt(p) + '%'; });
+      function fmt(n) { return (Math.round(n * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 }); }
+      var ip = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: '40', 'aria-label': 'Perguntas' }),
+          ia = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: '34', 'aria-label': 'Acertos' }),
+          res = h('div', { class: 'resultado' }, '—');
+      function atualizar() { var p = num(ip.value), a = num(ia.value); if (isNaN(p) || isNaN(a)) { res.textContent = '—'; return; } var r = L.acertosPerc(p, a); res.textContent = isNaN(r) ? 'confira os números' : fmt(r) + '%'; }
+      ip.addEventListener('input', function (e) {
+        var ins = !/^delete/.test(e.inputType || '');
+        if (ins && ip.value.replace(/\D/g, '').length === 2) ia.focus();
+        atualizar();
+      });
+      ia.addEventListener('input', atualizar);
+      el.appendChild(h('div', { class: 'painel' },
+        h('div', { class: 'lin', style: 'align-items:flex-start' },
+          h('div', { style: 'flex:1;min-width:0' }, h('label', { class: 'l', style: 'margin-top:0' }, 'Perguntas'), ip),
+          h('div', { style: 'flex:1;min-width:0' }, h('label', { class: 'l', style: 'margin-top:0' }, 'Acertos'), ia)), res));
+      setTimeout(function () { ip.focus(); }, 60);
     }
   });
 
