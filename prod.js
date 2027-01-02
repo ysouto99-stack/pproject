@@ -27,8 +27,10 @@
         var l = store.get('tarefas', []), h0 = new Date(); lista.textContent = '';
         l.sort(function (a, b) { return (a.feita - b.feita) || ((a.prazo || '9999') < (b.prazo || '9999') ? -1 : 1); });
         if (!l.length) lista.appendChild(vazio('Nenhuma tarefa. Que tal começar por uma?'));
+        var ROT = { atrasadas: 'atrasadas', hoje: 'hoje', semana: 'próximos 7 dias', depois: 'mais adiante', sem: 'sem prazo' }, ultimo = '';
         l.forEach(function (t) {
-          var q = t.prazo && !t.feita ? L.quandoPrazo(t.prazo, h0) : '', cls = /atras/.test(q) ? 'atraso' : (q === 'hoje' ? 'hoje' : 'mut');
+          var gp = t.feita ? 'feitas' : L.grupoPrazo(t.prazo, h0); if (gp !== ultimo) { ultimo = gp; lista.appendChild(h('div', { class: 'cab-sec' }, gp === 'feitas' ? 'concluídas' : ROT[gp])); }
+          var q = t.prazo && !t.feita ? L.faltam(t.prazo, h0) : '', cls = /atras/.test(q) ? 'atraso' : (q === 'vence hoje' ? 'hoje' : 'mut');
           lista.appendChild(h('div', { class: 'item' + (t.feita ? ' feito' : '') },
             h('input', { type: 'checkbox', checked: t.feita, onchange: function (e) { t.feita = e.target.checked; store.set('tarefas', l); desenhar(); } }),
             h('div', { class: 'tx' }, h('b', {}, t.texto), t.prazo ? h('div', { class: 'sub ' + cls }, bonita(t.prazo) + (q ? ' · ' + q : '')) : null),
@@ -124,8 +126,33 @@
             })(i);
           }
           lista.appendChild(h('div', { class: 'painel' }, h('div', { class: 'lin' }, h('div', {}, h('b', {}, (evitar ? '[evitar] ' : '') + hb.nome), h('div', { class: 'sub mut peq' }, info + (evitar ? ' · toque no dia que escorregou' : ''))),
-            h('button', { class: 'b peq fixo', 'aria-label': 'Opções', onclick: function () { opcoes(hb); } }, '⋯')), grade));
+            h('div', { class: 'lin', style: 'gap:6px;flex:none' }, h('button', { class: 'b peq fixo', onclick: function () { historico(hb); } }, 'histórico'), h('button', { class: 'b peq fixo', 'aria-label': 'Opções', onclick: function () { opcoes(hb); } }, '⋯'))), grade));
         });
+      }
+      function historico(hb0) {
+        var evitar = hb0.tipo === 'evitar', MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+        var hj = hoje(), ano = +hj.slice(0, 4), mes = +hj.slice(5, 7) - 1, corpo = h('div'), ov = h('div', { class: 'leitor' });
+        function p2(n) { return (n < 10 ? '0' : '') + n; }
+        function pintar() {
+          var marcas = store.get('habitos-marcas', {}), ms = marcas[hb0.id] = marcas[hb0.id] || [], pre = ano + '-' + p2(mes + 1) + '-', noMes = ms.filter(function (d) { return d.indexOf(pre) === 0; }).length;
+          corpo.textContent = '';
+          corpo.appendChild(h('div', { class: 'nav-mes' }, h('button', { class: 'b peq', 'aria-label': 'Mês anterior', onclick: function () { mes--; if (mes < 0) { mes = 11; ano--; } pintar(); } }, '‹'), h('b', { style: 'flex:1;text-align:center' }, MES[mes] + ' ' + ano),
+            h('button', { class: 'b peq', 'aria-label': 'Próximo mês', onclick: function () { mes++; if (mes > 11) { mes = 0; ano++; } pintar(); } }, '›')));
+          var g = h('div', { class: 'cal-grade' }); ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'].forEach(function (d) { g.appendChild(h('div', { class: 'cal-dsem' }, d)); });
+          L.calGrade(ano, mes).forEach(function (sem) { sem.forEach(function (d) {
+            if (!d) { g.appendChild(h('div', { class: 'cal-vazio' })); return; }
+            var data = pre + p2(d), on = ms.indexOf(data) >= 0, fut = data > hj;
+            g.appendChild(h('button', { class: 'cal-dia' + (on ? (evitar ? ' slip-dia' : ' feito-dia') : '') + (data === hj ? ' hoje' : ''), disabled: fut, 'aria-label': d + (on ? (evitar ? ', escorregou' : ', feito') : ''), onclick: function () {
+              var j = ms.indexOf(data); if (j >= 0) ms.splice(j, 1); else ms.push(data); store.set('habitos-marcas', marcas); pintar(); } }, h('span', {}, d)));
+          }); });
+          corpo.appendChild(g);
+          corpo.appendChild(h('div', { class: 'tot-grid' }, h('div', {}, h('b', {}, noMes), h('span', {}, evitar ? 'escorregões no mês' : 'dias feitos no mês')),
+            h('div', {}, h('b', {}, evitar ? L.diasEntre(L.paraData(ms.length ? ms.slice().sort().pop() : (hb0.criado || hoje())), new Date()) : L.sequencia(ms, new Date())), h('span', {}, evitar ? 'dias limpos' : 'dias seguidos')),
+            h('div', {}, h('b', {}, evitar ? ms.length : L.melhorSequencia(ms)), h('span', {}, evitar ? 'escorregões no total' : 'melhor sequência')), h('div', {}, h('b', {}, ms.length), h('span', {}, 'total de dias'))));
+          corpo.appendChild(h('div', { class: 'sub mut peq', style: 'margin-top:10px' }, 'Toque em um dia para marcar ou desmarcar.'));
+        }
+        ov.appendChild(h('div', { class: 'lin', style: 'margin-bottom:8px' }, h('button', { class: 'b peq', onclick: function () { ov.remove(); desenhar(); } }, '← voltar'))); ov.appendChild(h('h2', { class: 'sec', style: 'margin-top:0' }, (evitar ? '[evitar] ' : '') + hb0.nome)); ov.appendChild(corpo);
+        document.getElementById('app').appendChild(ov); pintar();
       }
       function opcoes(hb) {
         var m = PP.modal([h('h2', { class: 'sec' }, hb.nome), h('div', { class: 'col' },
@@ -211,56 +238,6 @@
     }
   });
 
-  // ================= POMODORO =================
-  var foco = { modo: 'foco', fim: 0, rodando: false, resta: 0, cfg: null, ciclos: 0 };
-  function cfgPomo() { return Object.assign({ foco: 25, pausa: 5, longa: 15 }, store.get('pomodoro-cfg', {})); }
-  PP.tela('pomodoro', {
-    grupo: 'prod', icone: 'pomodoro', titulo: 'Pomodoro',
-    resumo: function () { return foco.rodando ? 'rodando' : ''; },
-    abrir: function (el) {
-      var corpo = h('div'), t = null, cfg = cfgPomo(), vis = {};
-      foco.cfg = cfg;
-      if (!foco.resta && !foco.rodando) foco.resta = cfg.foco * 60000;
-      function fmt(ms) { ms = Math.max(0, ms); var s = Math.floor(ms / 1000), m = Math.floor(s / 60), hh = Math.floor(m / 60); return (hh ? hh + ':' : '') + String(m % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
-      function duracao(m) { return (m === 'foco' ? cfg.foco : m === 'pausa' ? cfg.pausa : cfg.longa) * 60000; }
-      function trocar(m, auto) { foco.modo = m; foco.rodando = false; foco.resta = duracao(m); if (auto) iniciar(); }
-      function iniciar() { foco.fim = Date.now() + foco.resta; foco.rodando = true; PP.manterTela(true); try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }
-      function tique() {
-        if (foco.rodando) {
-          foco.resta = foco.fim - Date.now();
-          if (foco.resta <= 0) {
-            PP.bip(foco.modo === 'foco' ? 880 : 660, 0.6);
-            var anterior = foco.modo;
-            try { if (window.Notification && Notification.permission === 'granted') new Notification(anterior === 'foco' ? 'Foco concluído! Hora da pausa.' : 'Pausa acabou. Vamos voltar?'); } catch (e) {}
-            if (anterior === 'foco') { foco.ciclos++; var cont = store.get('pomodoro-conta', {}); cont[hoje()] = (cont[hoje()] || 0) + 1; store.set('pomodoro-conta', cont); trocar(foco.ciclos % 4 === 0 ? 'longa' : 'pausa'); desenhar(); }
-            else { trocar('foco'); desenhar(); }
-          }
-        }
-        mostrar();
-      }
-      function mostrar() {
-        if (!vis.tempo) return;
-        vis.tempo.textContent = fmt(foco.rodando ? foco.fim - Date.now() : foco.resta); vis.modo.textContent = { foco: 'Foco', pausa: 'Pausa curta', longa: 'Pausa longa' }[foco.modo]; vis.go.textContent = foco.rodando ? 'Pausar' : 'Iniciar';
-      }
-      function desenhar() {
-        corpo.textContent = ''; vis = {};
-        vis.modo = h('div', { class: 'centro mut' }); vis.tempo = h('div', { class: 'grande centro', style: 'margin:14px 0;font-variant-numeric:tabular-nums' }); vis.go = h('button', { class: 'b pri', style: 'flex:2' });
-        var cont = store.get('pomodoro-conta', {})[hoje()] || 0;
-        vis.go.onclick = function () { if (foco.rodando) { foco.resta = foco.fim - Date.now(); foco.rodando = false; } else iniciar(); mostrar(); };
-        corpo.appendChild(h('div', { class: 'painel' }, vis.modo, vis.tempo, h('div', { class: 'lin' }, vis.go, h('button', { class: 'b', onclick: function () { trocar(foco.modo); mostrar(); } }, 'Zerar'), h('button', { class: 'b', onclick: function () { trocar(foco.modo === 'foco' ? 'pausa' : 'foco'); desenhar(); } }, 'Pular')),
-          h('button', { class: 'b', style: 'width:100%;margin-top:8px', onclick: function () { var seg = Math.round((foco.rodando ? foco.fim - Date.now() : foco.resta) / 1000); if (seg < 60) { PP.aviso('Inicie o foco primeiro.'); return; } PP.avisarEm(seg, foco.modo === 'foco' ? 'Foco concluído' : 'Pausa acabou'); } }, 'avisar no Google Agenda quando acabar'),
-          h('div', { class: 'centro mut peq', style: 'margin-top:10px' }, '' + cont + ' foco(s) concluído(s) hoje')));
-        var f = h('input', { type: 'number', min: 1, max: 180, value: cfg.foco }), p = h('input', { type: 'number', min: 1, max: 60, value: cfg.pausa }), lg = h('input', { type: 'number', min: 1, max: 90, value: cfg.longa });
-        corpo.appendChild(h('div', { class: 'painel' }, h('h2', { class: 'sec' }, 'Minutos'), h('div', { class: 'lin' }, h('div', {}, h('label', { class: 'l' }, 'Foco'), f), h('div', {}, h('label', { class: 'l' }, 'Pausa'), p), h('div', {}, h('label', { class: 'l' }, 'Longa'), lg)),
-          h('button', { class: 'b', style: 'margin-top:10px;width:100%', onclick: function () { cfg = { foco: Math.max(1, +f.value || 25), pausa: Math.max(1, +p.value || 5), longa: Math.max(1, +lg.value || 15) }; store.set('pomodoro-cfg', cfg); foco.cfg = cfg; trocar(foco.modo); mostrar(); PP.aviso('Salvo'); } }, 'Salvar tempos')));
-        corpo.appendChild(h('p', { class: 'mut peq centro' }, 'Mantenha esta tela aberta: o navegador pode pausar a contagem quando a tela apaga. Alarme, cronômetro e timer livres ficam em "Tempo".'));
-        mostrar();
-      }
-      el.appendChild(corpo); desenhar(); t = setInterval(tique, 200);
-      return function () { clearInterval(t); };
-    }
-  });
-
   // ================= CONTAGEM REGRESSIVA =================
   PP.tela('contagem', {
     grupo: 'prod', icone: 'contagem', titulo: 'Contagem regressiva',
@@ -292,63 +269,123 @@
 
   // ================= NOTAS =================
   function fonteNota() { var n = +store.get('nota-fonte', 18); return n >= 12 && n <= 40 ? n : 18; }
+  function linhasTxt(t) { return String(t || '').split(/\n/).map(function (x) { return x.trim(); }).filter(Boolean); }
   PP.tela('notas', {
-    grupo: 'prod', icone: 'notas', titulo: 'Anotações rápidas',
+    grupo: 'prod', icone: 'notas', titulo: 'Anotações',
     resumo: function () { var n = store.get('notas', []).length; return n ? n + (n === 1 ? ' nota' : ' notas') : ''; },
     abrir: function (el) {
-      var txt = h('textarea', { placeholder: 'Escreva, dite ou grave…' }), lista = h('div'), pend = [];
-      var pendBox = h('div', { class: 'sub mut peq' });
+      var lista = h('div'), busca = h('input', { type: 'search', placeholder: 'Buscar nas notas…', 'aria-label': 'Buscar nas notas' }), filtroTag = '', chips = h('div', { class: 'lin', style: 'gap:6px;flex-wrap:wrap;margin:8px 0' }), visiveis = [];
       function guardaAudio(nota, blob) {
         nota.audios = nota.audios || []; var id = 'aud-' + nota.id + '-' + uid();
         return PP.arq.blobPut(id, blob).then(function () { nota.audios.push(id); });
       }
-      function leitor(n) {
-        var l = store.get('notas', []), nota = l.filter(function (x) { return x.id === n.id; })[0]; if (!nota) return;
-        var tam = fonteNota(), ta = h('textarea', { class: 'nota-grande', value: nota.texto, style: 'font-size:' + tam + 'px;line-height:1.5;flex:1;min-height:55vh;width:100%' });
-        var audios = h('div');
-        function salvar() { nota.texto = ta.value; store.set('notas', l); }
-        ta.addEventListener('input', salvar); ta.addEventListener('change', salvar);
+      function vazia(n) { return !(n.titulo || '').trim() && !(n.texto || '').trim() && !(n.itens || []).length && !(n.audios || []).length; }
+      // abre a nota em tela cheia; novo = nota ainda nao salva
+      function leitor(n0, novo, tipoInicial) {
+        var l = store.get('notas', []), nota = novo ? { id: uid(), data: hoje(), titulo: '', texto: '', tipo: tipoInicial || 'texto', itens: [], fixa: false, audios: [], tags: [] } : l.filter(function (x) { return x.id === n0.id; })[0];
+        if (!nota) return; if (!nota.tipo) nota.tipo = 'texto'; nota.itens = nota.itens || []; nota.tags = nota.tags || [];
+        var tam = fonteNota(), jaSalva = !novo;
+        var tit = h('input', { class: 'nota-titulo', placeholder: 'Título', value: nota.titulo || '' }), ta = h('textarea', { class: 'nota-area', placeholder: 'Escreva, dite ou grave…', style: 'font-size:' + tam + 'px;line-height:1.5;min-height:60vh;width:100%' }),
+            corpoL = h('div'), audios = h('div'), rot = h('span', { class: 'fixo', style: 'min-width:28px;text-align:center' }, tam);
+        ta.value = nota.texto || '';
+        function salvar() {
+          nota.titulo = tit.value.trim(); if (nota.tipo === 'texto') nota.texto = ta.value;
+          var l2 = store.get('notas', []);
+          if (vazia(nota)) { l2 = l2.filter(function (x) { return x.id !== nota.id; }); jaSalva = false; }
+          else if (l2.some(function (x) { return x.id === nota.id; })) l2 = l2.map(function (x) { return x.id === nota.id ? nota : x; });
+          else { l2.push(nota); jaSalva = true; }
+          store.set('notas', l2);
+        }
+        tit.addEventListener('input', salvar); ta.addEventListener('input', salvar); ta.addEventListener('change', salvar);
+        function desenharLista() {
+          corpoL.textContent = '';
+          nota.itens.forEach(function (it) {
+            var inp = h('input', { value: it.t, style: 'font-size:' + tam + 'px;flex:1;min-width:0' + (it.ok ? ';text-decoration:line-through;opacity:.6' : ''), 'aria-label': 'Item' });
+            inp.addEventListener('input', function () { it.t = inp.value; salvar(); });
+            corpoL.appendChild(h('div', { class: 'lin', style: 'align-items:center;gap:10px;margin:6px 0' },
+              h('input', { type: 'checkbox', checked: it.ok, 'aria-label': 'Concluir item', onchange: function (e) { it.ok = e.target.checked; salvar(); desenharLista(); } }), inp,
+              h('button', { class: 'b peq perigo', 'aria-label': 'Remover item', onclick: function () { nota.itens = nota.itens.filter(function (x) { return x !== it; }); salvar(); desenharLista(); } }, '×')));
+          });
+          var novoI = h('input', { placeholder: '+ novo item', style: 'font-size:' + tam + 'px', enterkeyhint: 'next' });
+          function add() { var t = novoI.value.trim(); novoI.value = ''; if (!t) return; nota.itens.push({ t: t, ok: false }); salvar(); desenharLista(); var c = corpoL.querySelector('input[placeholder="+ novo item"]'); if (c) c.focus(); }
+          novoI.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } }); novoI.addEventListener('blur', add);
+          corpoL.appendChild(novoI);
+          var feitos = nota.itens.filter(function (x) { return x.ok; }).length;
+          if (feitos) corpoL.appendChild(h('button', { class: 'b peq', style: 'margin-top:8px', onclick: function () { nota.itens = nota.itens.filter(function (x) { return !x.ok; }); salvar(); desenharLista(); } }, 'limpar ' + feitos + ' concluído(s)'));
+        }
+        function mostrar() {
+          var lista_ = nota.tipo === 'lista'; ta.style.display = lista_ ? 'none' : ''; corpoL.style.display = lista_ ? '' : 'none';
+          btTipo.textContent = lista_ ? 'virar texto' : 'virar lista'; if (lista_) desenharLista();
+        }
         function desenharAudios() {
           audios.textContent = ''; (nota.audios || []).forEach(function (id) {
             audios.appendChild(h('div', { class: 'lin', style: 'margin:6px 0' }, h('div', { style: 'flex:1;min-width:0' }, PP.midia.elemento(id, 'audio')),
-              h('button', { class: 'b peq perigo', onclick: function () { PP.confirmar('Apagar esta gravação?', function () { nota.audios = nota.audios.filter(function (x) { return x !== id; }); store.set('notas', l); PP.arq.blobDel(id); desenharAudios(); }, 'Apagar'); } }, '×')));
+              h('button', { class: 'b peq perigo', onclick: function () { PP.confirmar('Apagar esta gravação?', function () { nota.audios = nota.audios.filter(function (x) { return x !== id; }); PP.arq.blobDel(id); salvar(); desenharAudios(); }, 'Apagar'); } }, '×')));
           });
         }
-        function mudaTam(d) { tam = Math.max(12, Math.min(40, tam + d)); store.set('nota-fonte', tam); ta.style.fontSize = tam + 'px'; rot.textContent = tam; }
-        var rot = h('span', { class: 'fixo', style: 'min-width:28px;text-align:center' }, tam);
+        function mudaTam(d) { tam = Math.max(12, Math.min(40, tam + d)); store.set('nota-fonte', tam); ta.style.fontSize = tam + 'px'; rot.textContent = tam; if (nota.tipo === 'lista') desenharLista(); }
+        var tagsBox = h('div', { class: 'lin', style: 'gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center' });
+        function todasTags() { var u = {}; store.get('notas', []).forEach(function (x) { (x.tags || []).forEach(function (t) { u[t] = 1; }); }); return Object.keys(u).sort(); }
+        function addTag(t) {
+          t = String(t || '').trim().replace(/^#/, '').slice(0, 20); if (!t) return;
+          if (nota.tags.some(function (x) { return x.toLowerCase() === t.toLowerCase(); })) return;
+          var ex = todasTags().filter(function (x) { return x.toLowerCase() === t.toLowerCase(); })[0]; nota.tags.push(ex || t); salvar(); pintaTags();
+        }
+        function pintaTags() {
+          tagsBox.textContent = '';
+          nota.tags.forEach(function (t) { tagsBox.appendChild(h('button', { class: 'b peq on', 'aria-label': 'Remover etiqueta ' + t, onclick: function () { nota.tags = nota.tags.filter(function (x) { return x !== t; }); salvar(); pintaTags(); } }, '#' + t + ' ×')); });
+          todasTags().filter(function (t) { return nota.tags.indexOf(t) < 0; }).slice(0, 6).forEach(function (t) { tagsBox.appendChild(h('button', { class: 'b peq', onclick: function () { addTag(t); } }, '+ ' + t)); });
+          tagsBox.appendChild(h('button', { class: 'b peq', onclick: function () { PP.pedir('Nova etiqueta (ex.: Estágio, TCC)', '', function (v) { addTag(v); }); } }, '+ etiqueta'));
+        }
+        pintaTags();
+        var btTipo = h('button', { class: 'b peq', onclick: function () {
+          if (nota.tipo === 'texto') { nota.itens = linhasTxt(ta.value).map(function (t) { return { t: t, ok: false }; }); nota.texto = ''; ta.value = ''; nota.tipo = 'lista'; }
+          else { nota.texto = nota.itens.map(function (x) { return x.t; }).join('\n'); ta.value = nota.texto; nota.itens = []; nota.tipo = 'texto'; }
+          salvar(); mostrar();
+        } }, '');
+        var btFixa = h('button', { class: 'b peq', onclick: function () { nota.fixa = !nota.fixa; btFixa.textContent = nota.fixa ? 'desafixar' : 'fixar no topo'; salvar(); } }, nota.fixa ? 'desafixar' : 'fixar no topo');
         var ov = h('div', { class: 'leitor' },
           h('div', { class: 'lin', style: 'align-items:center;gap:8px;margin-bottom:8px' },
             h('button', { class: 'b peq', onclick: function () { salvar(); ov.remove(); desenhar(); } }, '← voltar'),
             h('span', { class: 'fixo mut peq' }, bonita(nota.data)), h('span', { style: 'flex:1' }),
             h('button', { class: 'b peq', 'aria-label': 'Diminuir letra', onclick: function () { mudaTam(-2); } }, 'A−'), rot,
             h('button', { class: 'b peq', 'aria-label': 'Aumentar letra', onclick: function () { mudaTam(2); } }, 'A+')),
-          ta,
-          h('div', { style: 'margin-top:8px' }, PP.voz.botoes(ta, function (blob) { guardaAudio(nota, blob).then(function () { store.set('notas', l); desenharAudios(); PP.aviso('Gravação salva na nota.'); }); })),
+          h('div', { class: 'lin', style: 'gap:8px;flex-wrap:wrap;margin-bottom:8px' }, btFixa, btTipo,
+            h('button', { class: 'b peq perigo', onclick: function () { PP.confirmar('Apagar esta nota?', function () { (nota.audios || []).forEach(function (id) { PP.arq.blobDel(id); }); store.set('notas', store.get('notas', []).filter(function (x) { return x.id !== nota.id; })); ov.remove(); desenhar(); }, 'Apagar'); } }, 'apagar'),
+            h('button', { class: 'b peq', onclick: function () { salvar(); PP.exportar.notas([nota], nota.titulo || 'nota'); } }, 'exportar')),
+          tit, tagsBox, ta, corpoL,
+          h('div', { style: 'margin-top:10px' }, PP.voz.botoes(ta, function (blob) { guardaAudio(nota, blob).then(function () { salvar(); desenharAudios(); PP.aviso('Gravação salva na nota.'); }); })),
           audios);
-        desenharAudios(); document.getElementById('app').appendChild(ov);
+        mostrar(); desenharAudios(); document.getElementById('app').appendChild(ov);
+        if (novo) setTimeout(function () { (nota.tipo === 'lista' ? corpoL.querySelector('input[placeholder="+ novo item"]') : tit).focus(); }, 60);
       }
       function desenhar() {
-        var l = store.get('notas', []); lista.textContent = ''; if (!l.length) lista.appendChild(vazio('Sem notas ainda.'));
-        l.slice().reverse().forEach(function (n) {
-          var na = (n.audios || []).length;
-          lista.appendChild(h('div', { class: 'painel' }, h('div', { class: 'sub mut peq' }, bonita(n.data) + (na ? ' · ' + na + ' áudio' + (na > 1 ? 's' : '') : '')),
-            h('div', { class: 'nota-previa', onclick: function () { leitor(n); } }, n.texto || '(vazia)'),
-            h('div', { class: 'lin', style: 'margin-top:8px' }, h('button', { class: 'b peq', onclick: function () { leitor(n); } }, 'ler / editar'),
-              h('button', { class: 'b peq perigo', onclick: function () { PP.confirmar('Apagar esta nota?', function () { (n.audios || []).forEach(function (id) { PP.arq.blobDel(id); }); store.set('notas', store.get('notas', []).filter(function (x) { return x.id !== n.id; })); desenhar(); }, 'Apagar'); } }, 'Apagar'))));
+        var q = L.semAcento(busca.value.trim()), l = store.get('notas', []).filter(function (n) {
+          if (filtroTag && (n.tags || []).indexOf(filtroTag) < 0) return false;
+          if (!q) return true; return L.semAcento((n.titulo || '') + ' ' + (n.texto || '') + ' ' + (n.tags || []).join(' ') + ' ' + (n.itens || []).map(function (x) { return x.t; }).join(' ')).indexOf(q) >= 0;
+        });
+        l.sort(function (a, b) { return (b.fixa ? 1 : 0) - (a.fixa ? 1 : 0) || (a.data < b.data ? 1 : a.data > b.data ? -1 : 0); });
+        visiveis = l; pintaChips();
+        lista.textContent = ''; if (!l.length) lista.appendChild(vazio(q || filtroTag ? 'Nada encontrado.' : 'Sem notas ainda. Toque em "nova nota".'));
+        l.slice().forEach(function (n) {
+          var na = (n.audios || []).length, its = n.itens || [], feitos = its.filter(function (x) { return x.ok; }).length, corpo;
+          if (n.tipo === 'lista') corpo = h('div', { class: 'nota-previa' }, its.slice(0, 6).map(function (x) { return h('div', {}, (x.ok ? '☑ ' : '☐ ') + x.t); }), its.length > 6 ? h('div', { class: 'mut' }, '+ ' + (its.length - 6) + ' itens') : null);
+          else corpo = h('div', { class: 'nota-previa' }, n.texto || (n.titulo ? '' : '(vazia)'));
+          lista.appendChild(h('div', { class: 'painel nota-cartao', onclick: function () { leitor(n, false); } },
+            h('div', { class: 'sub mut peq' }, (n.fixa ? 'fixada · ' : '') + bonita(n.data) + (n.tags && n.tags.length ? ' · ' + n.tags.map(function (t) { return '#' + t; }).join(' ') : '') + (n.tipo === 'lista' ? ' · ' + feitos + '/' + its.length : '') + (na ? ' · ' + na + ' áudio' + (na > 1 ? 's' : '') : '')),
+            n.titulo ? h('b', { style: 'display:block;font-size:1.1em;margin:4px 0' }, n.titulo) : null, corpo));
         });
       }
-      function salvarNova() {
-        if (!txt.value.trim() && !pend.length) return;
-        var l = store.get('notas', []), nota = { id: uid(), data: hoje(), texto: txt.value.trim() };
-        var feitos = pend.map(function (b) { return guardaAudio(nota, b); });
-        Promise.all(feitos).then(function () { l.push(nota); store.set('notas', l); txt.value = ''; pend = []; pendBox.textContent = ''; desenhar(); });
+      function pintaChips() {
+        var cont = {}; store.get('notas', []).forEach(function (n) { (n.tags || []).forEach(function (t) { cont[t] = (cont[t] || 0) + 1; }); });
+        var ts = Object.keys(cont).sort(); if (filtroTag && !cont[filtroTag]) filtroTag = '';
+        chips.textContent = ''; chips.hidden = !ts.length; if (!ts.length) return;
+        chips.appendChild(h('button', { class: 'b peq' + (!filtroTag ? ' on' : ''), onclick: function () { filtroTag = ''; desenhar(); } }, 'todas'));
+        ts.forEach(function (t) { chips.appendChild(h('button', { class: 'b peq' + (filtroTag === t ? ' on' : ''), onclick: function () { filtroTag = filtroTag === t ? '' : t; desenhar(); } }, '#' + t + ' ' + cont[t])); });
       }
-      el.appendChild(txt);
-      el.appendChild(h('div', { style: 'margin-top:8px' }, PP.voz.botoes(txt, function (b) { pend.push(b); pendBox.textContent = pend.length + ' gravação(ões) pronta(s) para anexar à nota'; })));
-      el.appendChild(pendBox);
-      el.appendChild(h('button', { class: 'b pri', style: 'margin:8px 0 16px;width:100%', onclick: salvarNova }, 'Salvar nota'));
-      if (!PP.voz.suportaDitado) el.appendChild(h('div', { class: 'sub mut peq', style: 'margin-bottom:10px' }, 'Ditado indisponível neste navegador. O microfone do teclado funciona em qualquer campo.'));
-      el.appendChild(lista); desenhar();
+      busca.addEventListener('input', desenhar);
+      el.appendChild(h('div', { class: 'lin', style: 'gap:8px;margin-bottom:10px' }, h('button', { class: 'b pri', style: 'flex:1', onclick: function () { leitor(null, true, 'texto'); } }, 'nova nota'), h('button', { class: 'b', style: 'flex:1', onclick: function () { leitor(null, true, 'lista'); } }, 'nova lista')));
+      el.appendChild(busca); el.appendChild(chips); el.appendChild(h('div', { class: 'lin', style: 'justify-content:flex-end;margin:4px 0 8px' }, h('button', { class: 'b peq', onclick: function () { PP.exportar.notas(visiveis, filtroTag ? 'notas-' + filtroTag : 'notas'); } }, 'exportar estas notas'))); el.appendChild(lista); desenhar();
     }
   });
 

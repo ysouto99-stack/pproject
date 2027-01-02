@@ -278,6 +278,77 @@
     while (set[_iso(d)]) { n++; d.setDate(d.getDate() - 1); }
     return n;
   }
+
+  // ---------- v3.4: prazos, sequencia, PDF simples ----------
+  function faltam(prazo, hojeDt) {
+    var d = diasEntre(hojeDt, paraData(prazo));
+    if (d < -1) return 'atrasada ' + (-d) + ' dias'; if (d === -1) return 'atrasada 1 dia';
+    if (d === 0) return 'vence hoje'; if (d === 1) return 'falta 1 dia'; return 'faltam ' + d + ' dias';
+  }
+  function grupoPrazo(prazo, hojeDt) {   // para agrupar tarefas
+    if (!prazo) return 'sem'; var d = diasEntre(hojeDt, paraData(prazo));
+    return d < 0 ? 'atrasadas' : d === 0 ? 'hoje' : d <= 7 ? 'semana' : 'depois';
+  }
+  function melhorSequencia(dias) {
+    var u = {}, k; (dias || []).forEach(function (d) { u[d] = 1; }); var ord = Object.keys(u).sort(), best = 0, cur = 0, prev = null;
+    for (k = 0; k < ord.length; k++) { cur = (prev && diasEntre(paraData(prev), paraData(ord[k])) === 1) ? cur + 1 : 1; if (cur > best) best = cur; prev = ord[k]; }
+    return best;
+  }
+  var _W = { 32: 278, 33: 278, 34: 355, 35: 556, 36: 556, 37: 889, 38: 667, 39: 191, 40: 333, 41: 333, 42: 389, 43: 584, 44: 278, 45: 333, 46: 278, 47: 278, 58: 278, 59: 278, 60: 584, 61: 584, 62: 584, 63: 556, 64: 1015, 91: 278, 92: 278, 93: 278, 94: 469, 95: 556, 96: 333, 123: 334, 124: 260, 125: 334, 126: 584 };
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(function (c, i) { _W[65 + i] = [667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611][i]; });
+  'abcdefghijklmnopqrstuvwxyz'.split('').forEach(function (c, i) { _W[97 + i] = [556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500][i]; });
+  for (var _d = 48; _d <= 57; _d++) _W[_d] = 556;
+  function _latin1(t) {
+    var mapa = { '\u2018': "'", '\u2019': "'", '\u201c': '"', '\u201d': '"', '\u2013': '-', '\u2014': '-', '\u2026': '...', '\u2022': '-', '\u2610': '[ ]', '\u2611': '[x]', '\u2212': '-', '\u00d7': 'x', '\t': '    ' };
+    var o = ''; for (var i = 0; i < t.length; i++) { var c = t[i], cc = t.charCodeAt(i); if (mapa[c] !== undefined) o += mapa[c]; else if (cc === 10 || (cc >= 32 && cc <= 126) || (cc >= 160 && cc <= 255)) o += c; else if (cc >= 0xD800 && cc <= 0xDFFF) { /* emoji: ignora */ } else o += '?'; }
+    return o;
+  }
+  function _larg(t, tam) {
+    var w = 0; for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i), base = _W[c]; if (base === undefined) { var n = t[i].normalize('NFD').charCodeAt(0); base = _W[n] || 556; } w += base; } return w * tam / 1000;
+  }
+  function _quebrar(t, tam, max) {
+    if (!t) return ['']; var pal = t.split(' '), lin = [], at = '';
+    pal.forEach(function (p) {
+      var teste = at ? at + ' ' + p : p;
+      if (_larg(teste, tam) <= max) { at = teste; return; }
+      if (at) { lin.push(at); at = ''; }
+      while (_larg(p, tam) > max) { var k = p.length; while (k > 1 && _larg(p.slice(0, k), tam) > max) k--; lin.push(p.slice(0, k)); p = p.slice(k); }
+      at = p;
+    });
+    lin.push(at); return lin;
+  }
+  // texto: linhas; "# " = titulo grande, "## " = subtitulo em negrito, resto = corpo. Devolve Uint8Array de um PDF A4.
+  function pdfTexto(texto) {
+    var M = 56, W = 595, H = 842, util = W - 2 * M, paginas = [[]], y = H - M, ent = _latin1(String(texto)).split('\n');
+    ent.forEach(function (ln) {
+      var est = 'p', tam = 11, lead = 15, f = 'F1';
+      if (ln.indexOf('# ') === 0) { est = 'h1'; tam = 17; lead = 24; f = 'F2'; ln = ln.slice(2); } else if (ln.indexOf('## ') === 0) { est = 'h2'; tam = 12; lead = 17; f = 'F2'; ln = ln.slice(3); }
+      var sangria = 0, m = /^(\s+)/.exec(ln); if (m) { sangria = Math.min(6, m[1].length) * 5; ln = ln.trim(); }
+      var partes = _quebrar(ln, tam, util - sangria);
+      if (est === 'h1' && paginas[paginas.length - 1].length && y < H - M - 60) y -= 8;
+      partes.forEach(function (p) {
+        if (y - lead < M) { paginas.push([]); y = H - M; }
+        y -= lead; if (p) paginas[paginas.length - 1].push({ f: f, tam: tam, x: M + sangria, y: y, t: p });
+      });
+    });
+    var objs = [], off = [], pos = 0, out = '';
+    function add(s) { objs.push(s); }
+    var n = paginas.length, idPag = function (i) { return 5 + i * 2; }, idCont = function (i) { return 6 + i * 2; };
+    add('<< /Type /Catalog /Pages 2 0 R >>');
+    add('<< /Type /Pages /Kids [' + paginas.map(function (_, i) { return idPag(i) + ' 0 R'; }).join(' ') + '] /Count ' + n + ' >>');
+    add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+    add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    paginas.forEach(function (pg, i) {
+      var c = pg.map(function (l) { return 'BT /' + l.f + ' ' + l.tam + ' Tf ' + l.x + ' ' + l.y.toFixed(1) + ' Td (' + l.t.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)') + ') Tj ET'; }).join('\n');
+      add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + idCont(i) + ' 0 R >>');
+      add('<< /Length ' + c.length + ' >>\nstream\n' + c + '\nendstream');
+    });
+    out = '%PDF-1.4\n'; pos = out.length;
+    objs.forEach(function (o, i) { off.push(pos); var b = (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; out += b; pos += b.length; });
+    var xr = pos; out += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n' + off.map(function (o) { return ('0000000000' + o).slice(-10) + ' 00000 n \n'; }).join('');
+    out += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF';
+    var u = new Uint8Array(out.length); for (var k = 0; k < out.length; k++) u[k] = out.charCodeAt(k) & 255; return u;
+  }
   var UNIDADES = {
     'Comprimento': { m: 1, km: 1000, cm: 0.01, mm: 0.001, mi: 1609.344, ft: 0.3048, 'in': 0.0254 },
     'Peso': { kg: 1, g: 0.001, lb: 0.45359237, oz: 0.028349523125, t: 1000 },
@@ -603,7 +674,7 @@
     semAcento: semAcento, arqPadrao: arqPadrao, arqPasta: arqPasta, arqCaminho: arqCaminho, arqDescendentes: arqDescendentes, arqPodeMover: arqPodeMover, arqBuscar: arqBuscar,
     arqNomeSeguro: arqNomeSeguro, arqNomeUnico: arqNomeUnico, tamanhoBonito: tamanhoBonito, ehLinkWeb: ehLinkWeb,
     crc32: crc32, zipMontar: zipMontar, zipLer: zipLer, comandoAnalisar: comandoAnalisar, parseHora: parseHora, parseDuracao: parseDuracao, duracaoBonita: duracaoBonita,
-    hobbySemanas: hobbySemanas, sequenciaDias: sequenciaDias, inicioSemana: inicioSemana, calcSimples: calcSimples, calGrade: calGrade, percentual: percentual, acertosPerc: acertosPerc, proximaOcorrencia: proximaOcorrencia, depoisDe: depoisDe, icsEvento: icsEvento,
+    hobbySemanas: hobbySemanas, sequenciaDias: sequenciaDias, inicioSemana: inicioSemana, faltam: faltam, grupoPrazo: grupoPrazo, melhorSequencia: melhorSequencia, pdfTexto: pdfTexto, calcSimples: calcSimples, calGrade: calGrade, percentual: percentual, acertosPerc: acertosPerc, proximaOcorrencia: proximaOcorrencia, depoisDe: depoisDe, icsEvento: icsEvento,
     parseValor: parseValor, fmtBRL: fmtBRL, addMeses: addMeses, parcelar: parcelar, finResumo: finResumo, mesAnterior: mesAnterior, finSeries: finSeries, finOrcamento: finOrcamento, diasDoMes: diasDoMes, finPrevisao: finPrevisao, fixosPendentes: fixosPendentes, regra503020: regra503020, finCsv: finCsv,
     sortear: sortear, viagemDias: viagemDias, MALA_PADRAO: MALA_PADRAO };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PPL = api;

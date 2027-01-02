@@ -40,6 +40,7 @@
           h('h2', { class: 'sec' }, 'ingredientes'), h('div', {}, linhas(r.ingredientes).map(function (x) { return h('div', { class: 'item' }, h('div', { class: 'tx' }, x)); })),
           h('h2', { class: 'sec' }, 'modo de preparo'), h('div', {}, linhas(r.passos).map(function (x, i) { return h('div', { class: 'item' }, h('b', { class: 'fixo' }, (i + 1) + '.'), h('div', { class: 'tx' }, x)); })),
           r.obs ? h('div', { class: 'sub mut', style: 'margin-top:10px' }, r.obs) : null,
+          h('button', { class: 'b peq', style: 'margin:12px 8px 0 0', onclick: function () { PP.exportar.receitas([r], r.nome); } }, 'exportar (PDF ou texto)'),
           h('button', { class: 'b peq', style: 'margin-top:12px', onclick: function () {
             var ing = linhas(r.ingredientes); PP.confirmar('Enviar ' + ing.length + ' ingredientes para a lista de compras?', function () { PP.compras.adicionar(ing); PP.aviso('Adicionado à lista de compras.'); }, 'Enviar');
           } }, 'ingredientes → lista de compras')]);
@@ -76,7 +77,7 @@
             } }, 'Salvar'))]);
       }
       el.appendChild(h('button', { class: 'b pri', style: 'width:100%;margin-bottom:10px', onclick: function () { form(null); } }, 'nova receita'));
-      el.appendChild(busca); el.appendChild(h('div', { style: 'height:8px' })); el.appendChild(lista); desenhar();
+      el.appendChild(busca); el.appendChild(h('div', { class: 'lin', style: 'justify-content:flex-end;margin:6px 0' }, h('button', { class: 'b peq', onclick: function () { var q = L.semAcento(busca.value.toLowerCase().trim()); PP.exportar.receitas(store.get('receitas', []).filter(function (r) { return !q || L.semAcento((r.nome + ' ' + r.ingredientes).toLowerCase()).indexOf(q) >= 0; }), 'receitas'); } }, 'exportar receitas'))); el.appendChild(lista); desenhar();
     }
   });
 

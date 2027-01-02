@@ -237,3 +237,24 @@ body.est-min .nota-previa{text-transform:none}
 .cal-vazio{aspect-ratio:1/1}
 body.est-min .cal-dia{border-radius:0}
 .nav-mes{display:flex;align-items:center;gap:8px}
+
+/* ===== v3.3: listas de uma coluna em todos os temas ===== */
+body .grade.lista{grid-template-columns:1fr;gap:0}
+body .grade.lista .cartao{flex-direction:row;justify-content:flex-start;align-items:center;text-align:left;min-height:0;padding:12px 4px;gap:14px;border:0;border-bottom:1px solid var(--borda);border-radius:0;background:transparent;overflow:visible;box-shadow:none;font-weight:500;animation:none}
+body .grade.lista .cartao::before{display:none}
+body .grade.lista .cartao .ic svg{width:22px;height:22px}
+body .grade.lista .cartao small{margin-left:auto;padding-right:40px;text-align:right;min-height:0}
+body .grade.lista .cartao .estrela{top:50%;transform:translateY(-50%);right:0}
+body .grade.lista .cartao.oculto{opacity:.45}
+body .grade.lista .cartao>.b{margin-left:auto;flex:none}
+.busca-aba{margin:0 0 8px}
+.nota-cartao{cursor:pointer;min-height:120px}
+.nota-previa{-webkit-line-clamp:7;font-size:1.02em;line-height:1.45;min-height:3em}
+.nota-titulo{font-size:1.3rem;font-weight:700;margin-bottom:8px;width:100%}
+.nota-area{font-family:var(--fonte);font-weight:400;text-align:left;color:var(--txt);resize:none}
+
+.cal-dia.feito-dia{background:var(--or);color:var(--bg);border-color:var(--or)}
+.cal-dia.slip-dia{background:#c0392b;color:#fff;border-color:#c0392b}
+.cal-dia:disabled{opacity:.3}
+.cap-rapida input{flex:1;min-width:0}
+.aviso-backup{border-color:var(--or)}

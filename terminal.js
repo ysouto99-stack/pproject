@@ -31,8 +31,6 @@
     ['agenda', 'próximos compromissos (7 dias)'],
     ['buscar <texto>', 'procura em tudo (toque no resultado para abrir)'],
     ['abrir <nome>', 'abre uma ferramenta (ex.: abrir afinador) ou um arquivo da pasta atual'],
-    ['timer <tempo>', 'timer no Relógio do celular (ex.: timer 25, timer 1h30)'],
-    ['alarme <hora>', 'alarme no Relógio do celular (ex.: alarme 7:30)'],
     ['ls', 'lista a pasta atual de Arquivos'],
     ['cd <pasta> | cd .. | cd /', 'entra, sobe ou volta ao início dos Arquivos'],
     ['pwd', 'mostra onde você está'],
@@ -59,10 +57,9 @@
     if (n === 'hoje') {
       var hj = PP.hoje(), ev = store.get('agenda', []).filter(function (e) { return e.data === hj; }).sort(function (x, y) { return (x.hora || '') < (y.hora || '') ? -1 : 1; });
       var ta = store.get('tarefas', []).filter(function (t) { return !t.feita && t.prazo && L.diasEntre(new Date(), L.paraData(t.prazo)) <= 0; });
-      var pom = store.get('pomodoro-conta', {})[hj] || 0;
       out('Compromissos hoje: ' + ev.length); ev.forEach(function (e) { out('  ' + (e.hora || '--:--') + ' ' + e.titulo); });
       out('Tarefas vencendo: ' + ta.length); ta.forEach(function (t) { out('  • ' + t.texto); });
-      out('Focos hoje: ' + pom); return;
+      return;
     }
     if (n === 'tarefas') {
       var l = store.get('tarefas', []).filter(function (t) { return !t.feita; });
@@ -114,14 +111,6 @@
       if (it) { out('Abrindo ' + it.nome + '…', 'ok'); PP.arq.abrirItem(it); return; }
       if (pa) { out('Abrindo pasta ' + pa.nome + '…', 'ok'); setTimeout(function () { location.hash = '#/arq/' + pa.id; }, 150); return; }
       out('Não achei "' + r + '". Tente "buscar ' + r + '".', 'erro'); return;
-    }
-    if (n === 'timer') {
-      var seg = L.parseDuracao(r); if (!seg) { out('Uso: timer <tempo>. Ex.: timer 25, timer 1h30, timer 45s', 'erro'); return; }
-      out('Aviso de ' + L.duracaoBonita(seg) + ' aberto no Google Agenda.', 'ok'); PP.avisarEm(seg, 'Timer do P Project'); return;
-    }
-    if (n === 'alarme' || n === 'alarm') {
-      var hr = L.parseHora(r); if (!hr) { out('Uso: alarme <hora>. Ex.: alarme 7:30, alarme 18h', 'erro'); return; }
-      var q = L.proximaOcorrencia(hr[0], hr[1]); out('Aviso das ' + q.hora + ' aberto no Google Agenda (' + q.data.split('-').reverse().join('/') + ').', 'ok'); PP.abrirAgenda('Alarme P Project', q.data, q.hora, 15); return;
     }
     if (n === 'ls' || n === 'dir') {
       d = PP.arq.dados(); var fl = filhos(d);
@@ -202,7 +191,7 @@
       [['ajuda', 'ajuda'], ['hoje', 'hoje'], ['tarefas', 'tarefas'], ['ls', 'ls'], ['agenda', 'agenda'], ['tema', 'tema'], ['efeito', 'efeito'], ['limpar', 'limpar']].forEach(function (c) {
         chips.appendChild(h('button', { class: 'b peq', onclick: function () { entrada.value = c[1]; enviar(); } }, c[0]));
       });
-      ['tarefa add ', 'nota ', 'buscar ', 'abrir ', 'timer ', 'alarme ', 'cd '].forEach(function (c) { chips.appendChild(h('button', { class: 'b peq', onclick: function () { entrada.value = c; entrada.focus(); } }, c.trim() + '…')); });
+      ['tarefa add ', 'nota ', 'buscar ', 'abrir ', 'cd '].forEach(function (c) { chips.appendChild(h('button', { class: 'b peq', onclick: function () { entrada.value = c; entrada.focus(); } }, c.trim() + '…')); });
       caixa.appendChild(saida);
       caixa.appendChild(chips);
       caixa.appendChild(h('div', { class: 'term-linha' }, pr, entrada, h('button', { class: 'b peq fixo', 'aria-label': 'Histórico anterior', onclick: function () { if (hist.length) { hpos = Math.max(0, hpos - 1); entrada.value = hist[hpos] || ''; } } }, '↑'), h('button', { class: 'b pri peq fixo', onclick: enviar }, '')));

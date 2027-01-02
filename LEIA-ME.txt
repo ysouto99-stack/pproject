@@ -1,60 +1,41 @@
-P PROJECT (CELULAR) - versao 3.2
+P PROJECT (CELULAR) - versao 3.4
 ================================
 
-NOVIDADES DA VERSAO 3.2
-  - PORCENTAGEM: so acertos. Abre ja com o campo "Perguntas" pronto; ao digitar 2 numeros pula sozinho para
-    "Acertos" e mostra so a porcentagem. Limite: com 100 perguntas ou mais, o pulo acontece cedo demais (toque
-    em "Perguntas" e termine de digitar). Se o teclado nao abrir sozinho, toque no campo uma vez.
-  - CALCULADORA (Produtividade): a "Calculadora e conversor" saiu. Entrou uma calculadora simples com teclado,
-    parenteses, historico e porcentagem como no celular (200 + 10% = 220).
-  - ANOTACOES: toque na nota para abrir a tela de leitura, com letra maior (botoes A- e A+, o tamanho fica
-    salvo). Voce edita ali mesmo.
-  - NOTA POR VOZ: botao "ditar" (fala vira texto) e "gravar" (anexa audio na nota). IMPORTANTE: nao consegui
-    testar o microfone dentro do .apk. Se "ditar" der aviso de microfone bloqueado, use o microfone do teclado
-    (Gboard), que funciona em qualquer campo. Gravar audio pode pedir permissao do microfone.
-  - CALENDARIO (Produtividade): so seu. Mostra o mes com um ponto nos dias com algo; ao tocar no dia aparecem
-    compromissos da Agenda, tarefas com prazo, viagens, contas fixas e contagens. Da para criar compromisso ali.
-    Nao sincroniza com o Google Agenda (use "avisar" no compromisso para isso).
-  - VIDA (novos):
-      * RECEITAS: nome, porcoes, tempo, ingredientes, passos, foto (camera ou galeria, reduzida para 1000 px),
-        busca por nome ou ingrediente, compartilhar como texto e enviar ingredientes para a lista de compras.
-      * HOBBYS: voce cria o seu. Cada um pode acompanhar tempo, quantidade (com sua unidade) e nivel de 1 a 5.
-        Meta da semana, dias seguidos e grafico das ultimas 8 semanas (semana comeca na segunda).
-      * O QUE QUERO ESTUDAR: temas com prioridade, status (quero / estudando / concluido), links e anotacoes.
-      * LISTA DE COMPRAS: Mercado, Outros e listas suas, quantidade, marcar comprado, limpar comprados,
-        sugestoes de itens ja usados e compartilhar como texto.
-  - ALARME: na tela Tempo > Alarme ha uma explicacao do que o app nao faz (tocar com o celular bloqueado) e
-    o caminho com MacroDroid ou o Relogio do aparelho.
-  - Fonte "sistema" ajustada para tentar a monoespacada do iPhone (SF Mono / Menlo).
+REMOVIDO
+  - Pomodoro e Tempo (alarme, cronometro, timer e o "avisar quando carregar"). Para alarme use o Relogio do
+    aparelho ou o MacroDroid. Os comandos "timer" e "alarme" do terminal tambem sairam.
+  - Os textos "Nenhuma cifra ainda..." (Cifras) e "O som sai pelo alto-falante..." (Metronomo).
+  - Dados antigos desses recursos ficam guardados no aparelho, mas sem tela.
 
-O QUE NAO FIZ (e por que)
-  - Alarme que toca com o app fechado e controle remoto de ar-condicionado/TV: um app instalado pelo navegador
-    nao tem acesso a isso (nem ao infravermelho). Use o Relogio do aparelho e o app "Controle Remoto Mi".
+NOVO
+  - BACKUP COMPLETO: Mais > Backup > "Salvar backup completo (.zip)". Um arquivo so com todos os textos,
+    fotos de receitas e audios de notas. "Restaurar backup completo (.zip)" traz tudo de volta. A senha
+    (opcional) protege so os textos. O conteudo dos arquivos da aba Arquivos continua em backup separado.
+  - LEMBRETE DE BACKUP: no Inicio aparece um aviso se voce nunca fez backup ou se passou o prazo (padrao 14 dias).
+    Botoes "fazer agora" e "depois" (esconde por 3 dias). Em Backup voce escolhe 7, 14, 30 dias ou nunca.
+  - ETIQUETAS NAS NOTAS: dentro da nota, "+ etiqueta" (ex.: Estagio, TCC). Na lista aparecem botoes de
+    filtro por etiqueta e a busca tambem acha pela etiqueta. Notas da captura rapida ganham a etiqueta "rapida".
+  - PRAZOS DAS TAREFAS: a lista agora tem grupos (atrasadas, hoje, proximos 7 dias, mais adiante, sem prazo,
+    concluidas) e textos como "faltam 3 dias".
+  - INICIO > HOJE: compromissos, contas que vencem hoje (e nos proximos 3 dias), viagem em andamento e seus
+    habitos do dia, que voce marca ali mesmo.
+  - CAPTURA RAPIDA: campo "anotar rapido" no topo do Inicio. Enter ou botao "nota" salva uma nota; botao
+    "tarefa" cria uma tarefa.
+  - HABITOS COM HISTORICO: botao "historico" em cada habito mostra o mes em calendario; toque num dia para marcar
+    ou desmarcar (inclusive dias passados). Mostra dias no mes, sequencia atual, melhor sequencia e total.
+  - EXPORTAR: botao "exportar" na nota, "exportar estas notas" na lista (respeita etiqueta e busca),
+    "exportar receitas" e "exportar (PDF ou texto)" dentro da receita. Escolha PDF ou .txt.
+    O PDF leva so texto (sem fotos) e troca emojis por nada.
 
-COMO ATUALIZAR O QUE JA ESTA NO GITHUB
-  1. No repositorio, clique em Add file > Upload files.
-  2. Arraste o CONTEUDO desta pasta: todos os arquivos E as pastas "icons" e "fontes". Mantenha o index.html
-     na raiz. Faca Commit changes. (Nao precisa gerar um .apk novo.)
-  3. Espere 1 a 2 minutos. Abra o app com internet uma vez, feche e abra de novo (o app baixa a versao nova
-     na primeira vez e usa na segunda). Confira em Mais > Sobre: tem que dizer "versao 3.2".
-  Seus dados e seu tema continuam.
+COMO ATUALIZAR
+  1. No repositorio do GitHub: Add file > Upload files. Arraste o CONTEUDO desta pasta (arquivos e as pastas
+     "icons" e "fontes"). Commit changes.
+  2. IMPORTANTE: apague o arquivo antigo "tempo.js" do repositorio (ele nao e mais usado; se ficar la, nao faz mal,
+     mas ocupa espaco).
+  3. Espere 1 a 2 minutos, abra o app com internet, feche e abra de novo. Confira em Mais > Sobre: "versao 3.4".
+  Nao precisa gerar .apk novo.
 
-BACKUP (importante)
-  - Mais > Backup: o arquivo .json guarda textos (notas, receitas, hobbys, compras, estudos...), mas NAO as
-    fotos das receitas nem os audios das notas.
-  - Para fotos e audios, use os botoes novos "Salvar fotos e audios (.zip)" / "Restaurar fotos e audios".
-    Ao restaurar tudo num aparelho novo: primeiro o .json, depois o zip de fotos e audios.
-  - Dados nao passam entre aparelhos (Android e iPhone): use o backup.
-
-LIMITES (sinceros)
-  - Tudo fica SO neste celular. Se limpar os dados do app ou desinstalar, perde tudo. Faca backup.
-  - Fotos e audios ficam presos ao app (mesmo espaco dos arquivos guardados).
-  - Calendario so mostra o que esta dentro do P Project.
-  - Efeitos de movimento gastam bateria. Estao desligados por padrao no Minimal.
-
-NAO TESTADO EM CELULAR DE VERDADE
-  Testei no Chrome do computador em tela de celular. Dependem do seu aparelho: microfone (ditar e gravar),
-  camera para foto de receita, compartilhar como texto, e a fonte do sistema. Se algo nao funcionar, me conte.
-
-FONTES
-  Livres (OFL/Apache). Detalhes em fontes/LICENCAS.txt.
+LIMITES
+  - Testado no Chrome do computador em tela de celular, inclusive offline; nao no seu aparelho.
+  - Download de PDF/zip depende do seu navegador/app permitir downloads (como nas versoes anteriores).
+  - Tudo fica so neste celular. Faca o backup completo.

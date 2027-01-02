@@ -116,9 +116,62 @@
         return o;
       }
       el.appendChild(senha);
+      // ---- backup completo: textos + fotos + audios num zip so ----
+      function idsMidia2() {
+        var ids = []; store.get('receitas', []).forEach(function (r) { if (r.foto) ids.push({ id: 'rec-' + r.id, ext: 'jpg' }); });
+        store.get('notas', []).forEach(function (n) { (n.audios || []).forEach(function (a) { ids.push({ id: a, ext: 'audio' }); }); });
+        return ids;
+      }
+      async function coletarMidia() {
+        var lista = idsMidia2(), arqs = [], man = [];
+        for (var i = 0; i < lista.length; i++) {
+          var b = await PP.arq.blobGet(lista[i].id); if (!b) continue;
+          var ext = lista[i].ext === 'audio' ? ((b.type || '').indexOf('mp4') >= 0 ? 'm4a' : (b.type || '').indexOf('ogg') >= 0 ? 'ogg' : 'webm') : 'jpg', nome = 'midia/' + lista[i].id + '.' + ext;
+          arqs.push({ nome: nome, dados: new Uint8Array(await b.arrayBuffer()) }); man.push({ id: lista[i].id, zip: nome, mime: b.type || '' });
+        }
+        return { arqs: arqs, man: man };
+      }
+      var lembrar = h('div');
+      function pintaLembrar() {
+        lembrar.textContent = ''; var d = store.get('backup-lembrar', 14);
+        lembrar.appendChild(PP.linhaConfig('Lembrar de fazer backup', d ? 'a cada ' + d + ' dias' : 'nunca', function () {
+          PP.escolher('Lembrar de fazer backup', [[7, 'a cada 7 dias'], [14, 'a cada 14 dias'], [30, 'a cada 30 dias'], [0, 'nunca']], d, function (v) { store.set('backup-lembrar', +v); pintaLembrar(); });
+        }));
+      }
+      pintaLembrar();
+      el.appendChild(h('div', { class: 'painel', style: 'margin-top:12px' }, h('h2', { class: 'sec', style: 'margin-top:0' }, 'Backup completo (recomendado)'),
+        h('div', { class: 'mut peq' }, 'Um zip só, com todos os textos, fotos de receitas e áudios de notas. Só não inclui o conteúdo dos arquivos guardados (veja mais abaixo). A senha acima protege os textos; fotos e áudios ficam sem senha.'),
+        h('div', { class: 'col', style: 'margin-top:10px' },
+          h('button', { class: 'b pri', onclick: async function () {
+            try {
+              var m = await coletarMidia(), dados = await pacote(), arqs = [{ nome: 'pp-backup.json', dados: new TextEncoder().encode(dados) }];
+              if (m.arqs.length) { arqs.push({ nome: 'pp-midia.json', dados: new TextEncoder().encode(JSON.stringify({ app: 'P Project', tipo: 'midia', versao: 1, quando: new Date().toISOString(), itens: m.man })) }); m.arqs.forEach(function (a) { arqs.push(a); }); }
+              PP.arq.baixarBlob('P-Project-completo-' + PP.hoje() + '.zip', new Blob(L.zipMontar(arqs), { type: 'application/zip' }));
+              store.set('backup-ultimo', PP.hoje()); store.set('backup-adiar', ''); PP.aviso('Backup completo salvo (' + m.arqs.length + ' foto(s)/áudio(s))'); pintaResumo();
+            } catch (e) { PP.aviso('Erro: ' + e.message); }
+          } }, 'Salvar backup completo (.zip)'),
+          h('button', { class: 'b', onclick: function () {
+            var inp = h('input', { type: 'file', accept: '.zip,application/zip', style: 'display:none' });
+            inp.addEventListener('change', async function () {
+              var f = inp.files[0]; inp.remove(); if (!f) return;
+              try {
+                var ents = L.zipLer(new Uint8Array(await f.arrayBuffer())), pj = ents.filter(function (e) { return e.nome === 'pp-backup.json'; })[0];
+                if (!pj) throw new Error('Esse zip não é um backup completo do P Project.');
+                var o = await ler(new TextDecoder().decode(pj.dados)), mn = ents.filter(function (e) { return e.nome === 'pp-midia.json'; })[0], man = mn ? (JSON.parse(new TextDecoder().decode(mn.dados)).itens || []) : [];
+                PP.confirmar('Restaurar o backup completo de ' + (o.quando || '').slice(0, 10).split('-').reverse().join('/') + ' (' + Object.keys(o.dados).length + ' blocos, ' + man.length + ' foto(s)/áudio(s))? Isso substitui o que há agora neste aparelho.', async function () {
+                  store.limpar(); Object.keys(o.dados).forEach(function (k) { store.set(k, o.dados[k]); });
+                  for (var i = 0; i < man.length; i++) { var it = man[i], e = ents.filter(function (x) { return x.nome === it.zip; })[0]; if (e) await PP.arq.blobPut(it.id, new Blob([e.dados], { type: it.mime || '' })); }
+                  PP.aviso('Backup completo restaurado'); PP.recarregar();
+                }, 'Restaurar');
+              } catch (e) { PP.aviso(e.message); }
+            });
+            document.body.appendChild(inp); inp.click(); setTimeout(function () { inp.remove(); }, 120000);
+          } }, 'Restaurar backup completo (.zip)')), lembrar));
+      function pintaResumo() { var a = document.querySelector('#vista-corpo .resumo-bk'); if (a) a.textContent = 'Último backup: ' + (store.get('backup-ultimo', '') ? store.get('backup-ultimo', '').split('-').reverse().join('/') : 'nunca'); }
+      el.appendChild(h('div', { class: 'mut peq resumo-bk', style: 'margin:8px 2px' }, 'Último backup: ' + (store.get('backup-ultimo', '') ? store.get('backup-ultimo', '').split('-').reverse().join('/') : 'nunca')));
       el.appendChild(h('div', { class: 'col', style: 'margin-top:12px' },
         h('button', { class: 'b pri', onclick: async function () {
-          try { var p = await pacote(); PP.baixar('P-Project-backup-' + PP.hoje() + '.json', p); store.set('backup-ultimo', PP.hoje()); PP.aviso('Backup salvo na pasta de downloads'); } catch (e) { PP.aviso('Erro: ' + e.message); }
+          try { var p = await pacote(); PP.baixar('P-Project-backup-' + PP.hoje() + '.json', p); store.set('backup-ultimo', PP.hoje()); store.set('backup-adiar', ''); PP.aviso('Backup salvo na pasta de downloads'); } catch (e) { PP.aviso('Erro: ' + e.message); }
         } }, 'Salvar backup (arquivo)'),
         h('button', { class: 'b', onclick: function () {
           PP.lerArquivos('.json,application/json', false, async function (a) {
@@ -229,9 +282,9 @@
   });
 
   PP.tela('sobre', {
-    grupo: 'mais', icone: 'sobre', titulo: 'Sobre', resumo: function () { return 'versão 3.2'; },
+    grupo: 'mais', icone: 'sobre', titulo: 'Sobre', resumo: function () { return 'versão 3.4'; },
     abrir: function (el) {
-      el.appendChild(h('div', { class: 'painel' }, h('b', {}, 'P Project (celular) · versão 3.2'), h('p', { class: 'mut' }, 'Versão para celular do P Project: música (metrônomo, afinador guiado, cifras), produtividade (tarefas, agenda, hábitos, treino, diário, Tempo, Pomodoro, contagem, notas, calendário, calculadora, porcentagem), Vida (finanças, rolês, viagens, receitas, hobbys, estudos, compras), Arquivos (pastas, links do Drive e arquivos no aparelho), terminal, temas, fontes e efeitos visuais.'),
+      el.appendChild(h('div', { class: 'painel' }, h('b', {}, 'P Project (celular) · versão 3.4'), h('p', { class: 'mut' }, 'Versão para celular do P Project: música (metrônomo, afinador guiado, cifras), produtividade (tarefas, agenda, hábitos, treino, diário, contagem, notas, calendário, calculadora, porcentagem), Vida (finanças, rolês, viagens, receitas, hobbys, estudos, compras), Arquivos (pastas, links do Drive e arquivos no aparelho), terminal, temas, fontes e efeitos visuais.'),
         h('p', { class: 'mut peq' }, 'Os dados ficam só neste aparelho. Use "Backup dos dados" para guardar uma cópia.')));
     }
   });

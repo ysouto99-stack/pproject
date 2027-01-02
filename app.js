@@ -103,9 +103,9 @@
   var abaAtual = 'inicio', fechando = null;
   var NOMES = { inicio: 'Início', prod: 'Produtividade', vida: 'Vida', musica: 'Música', arquivos: 'Arquivos', mais: 'Mais' };
   var ICONE_ABA = { inicio: 'inicio', prod: 'prod', vida: 'vida', musica: 'musica', arquivos: 'arquivos', mais: 'mais' };
-  var FAV_PADRAO = ['afinador', 'metronomo', 'tarefas', 'tempo', 'pomodoro'];
+  var FAV_PADRAO = ['afinador', 'metronomo', 'tarefas'];
 
-  PP.favoritos = function () { var f = store.get('favs', null); return Array.isArray(f) ? f : FAV_PADRAO.slice(); };
+  PP.favoritos = function () { var f = store.get('favs', null); f = Array.isArray(f) ? f : FAV_PADRAO.slice(); return f.filter(function (id) { return PP.views[id]; }); };
   PP.alternarFav = function (id) {
     var f = PP.favoritos(), i = f.indexOf(id); if (i >= 0) f.splice(i, 1); else f.push(id); store.set('favs', f); return i < 0;
   };
@@ -118,22 +118,6 @@
       e.stopPropagation(); var on = PP.alternarFav(id); est.classList.toggle('on', on); if (abaDaLista === 'inicio') desenharAba();
     } }, PPT.icone('estrela', 18));
     return h('div', { class: 'cartao', role: 'button', tabindex: 0, onclick: function () { location.hash = '#/' + id; } }, est, PPT.icone(v.icone, 30), v.titulo, h('small', {}, sub || ''));
-  }
-
-  function resumoDoDia() {
-    var hj = PP.hoje(), ev = store.get('agenda', []).filter(function (e) { return e.data === hj; }).sort(function (a, b) { return (a.hora || '') < (b.hora || '') ? -1 : 1; });
-    var ta = store.get('tarefas', []).filter(function (t) { return !t.feita && t.prazo && L.diasEntre(new Date(), L.paraData(t.prazo)) <= 0; });
-    var hs = store.get('habitos', []).filter(function (x) { return x.tipo !== 'evitar'; }), ms = store.get('habitos-marcas', {});
-    var feitos = hs.filter(function (x) { return (ms[x.id] || []).indexOf(hj) >= 0; }).length, pom = store.get('pomodoro-conta', {})[hj] || 0;
-    var box = h('div', {}, h('div', { class: 'resumo' },
-      h('div', {}, h('b', {}, ev.length), h('span', {}, 'compromissos')), h('div', {}, h('b', {}, ta.length), h('span', {}, 'tarefas vencendo')), h('div', {}, h('b', {}, hs.length ? feitos + '/' + hs.length : pom), h('span', {}, hs.length ? 'hábitos hoje' : 'focos hoje'))));
-    if (ev.length || ta.length) {
-      var p = h('div', { class: 'painel' }, h('h2', { class: 'sec' }, 'Hoje'));
-      ev.forEach(function (e) { p.appendChild(h('div', { class: 'linha-ac' }, PPT.icone('agenda', 18), (e.hora ? e.hora + ' ' : '') + e.titulo)); });
-      ta.forEach(function (t) { p.appendChild(h('div', { class: 'linha-ac ' + (/atras/.test(L.quandoPrazo(t.prazo, new Date())) ? 'atraso' : '') }, PPT.icone('tarefas', 18), t.texto)); });
-      box.appendChild(p);
-    }
-    return box;
   }
 
   function buscaGeral(q) {
@@ -160,6 +144,18 @@
   }
 
 
+  // ---------- lembrete de backup ----------
+  var SEM_DADOS = ['tema', 'aba', 'favs', 'ocultos', 'backup-ultimo', 'backup-adiar', 'backup-lembrar', 'nota-fonte', 'cidade-padrao'];
+  PP.avisoBackup = function () {
+    var dias = store.get('backup-lembrar', 14); if (!dias) return null;
+    var hj = PP.hoje(), adiar = store.get('backup-adiar', ''); if (adiar && adiar > hj) return null;
+    var temDados = Object.keys(store.todas()).some(function (k) { return SEM_DADOS.indexOf(k) < 0 && !/^(calc-hist|tempo)/.test(k); }); if (!temDados) return null;
+    var u = store.get('backup-ultimo', '');
+    if (!u) return { texto: 'Você ainda não fez backup. Se limpar os dados do app ou trocar de celular, perde tudo.' };
+    var n = L.diasEntre(L.paraData(u), new Date()); return n >= dias ? { texto: 'Faz ' + n + ' dias desde o último backup.' } : null;
+  };
+  PP.adiarBackup = function (dias) { var d = new Date(); d.setDate(d.getDate() + dias); store.set('backup-adiar', L.dia(d)); };
+
   // ---------- inicio (estilo launcher) ----------
   function desenharInicio(tela) {
     var d = new Date(), dias = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -171,6 +167,25 @@
     busca.addEventListener('input', function () { var q = busca.value; corpo.hidden = !!q.trim(); resultados.replaceWith(resultados = buscaGeral(q)); });
     tela.appendChild(h('div', { class: 'lin busca-lin' }, h('div', { class: 'busca', style: 'margin:0' }, PPT.icone('busca', 18), busca), PP.views.terminal ? h('button', { class: 'b fixo', 'aria-label': 'Terminal', onclick: function () { location.hash = '#/terminal'; } }, PPT.icone('terminal', 20)) : null));
     tela.appendChild(resultados); tela.appendChild(corpo);
+
+    // captura rapida
+    var cap = h('input', { placeholder: 'anotar rápido…', enterkeyhint: 'done', 'aria-label': 'Anotar rápido' });
+    function capNota() {
+      var t = cap.value.trim(); if (!t) return; var l = store.get('notas', []);
+      l.push({ id: uid(), data: hoje(), titulo: '', texto: t, tipo: 'texto', itens: [], fixa: false, audios: [], tags: ['rápida'] }); store.set('notas', l); cap.value = ''; PP.aviso('Anotado.');
+    }
+    function capTarefa() {
+      var t = cap.value.trim(); if (!t) return; var l = store.get('tarefas', []);
+      l.push({ id: uid(), texto: t, prazo: '', feita: false, criada: hoje() }); store.set('tarefas', l); cap.value = ''; PP.aviso('Tarefa criada.'); desenharTarefas();
+    }
+    cap.addEventListener('keydown', function (e) { if (e.key === 'Enter') capNota(); });
+    corpo.appendChild(h('div', { class: 'lin cap-rapida', style: 'gap:6px;margin-bottom:12px' }, cap, h('button', { class: 'b peq fixo', onclick: capNota }, 'nota'), h('button', { class: 'b peq fixo', onclick: capTarefa }, 'tarefa')));
+
+    // lembrete de backup
+    var av = PP.avisoBackup && PP.avisoBackup();
+    if (av) corpo.appendChild(h('div', { class: 'painel aviso-backup' }, h('div', {}, av.texto),
+      h('div', { class: 'lin', style: 'margin-top:8px;gap:8px' }, h('button', { class: 'b pri peq', onclick: function () { location.hash = '#/backup'; } }, 'fazer agora'),
+        h('button', { class: 'b peq', onclick: function () { PP.adiarBackup(3); PP.recarregar(); } }, 'depois'))));
 
     // tarefas pendentes
     var boxT = h('div');
@@ -193,17 +208,31 @@
     }
     desenharTarefas(); corpo.appendChild(boxT);
 
-    // compromissos de hoje
-    var hj = PP.hoje(), ev = store.get('agenda', []).filter(function (e) { return e.data === hj; }).sort(function (a, b) { return (a.hora || '') < (b.hora || '') ? -1 : 1; });
-    if (ev.length) {
-      corpo.appendChild(h('div', { class: 'cab-sec' }, 'hoje', h('b', {}, ev.length), h('a', { href: '#/agenda' }, 'abrir →')));
-      ev.forEach(function (e) { corpo.appendChild(h('div', { class: 'tarefa-lin' }, PPT.icone('agenda', 16), h('div', { class: 'tx' }, (e.hora ? e.hora + '  ' : '') + e.titulo))); });
+    // hoje
+    var hj = PP.hoje(), marcas = store.get('habitos-marcas', {}), habs = store.get('habitos', []).filter(function (x) { return x.tipo !== 'evitar'; });
+    var cIt = (PP.calItens ? PP.calItens(hj) : []).filter(function (x) { return x.t !== 'tarefa'; }), prox = [];
+    if (PP.calItens) for (var di = 1; di <= 3; di++) { var dd = new Date(); dd.setDate(dd.getDate() + di); PP.calItens(L.dia(dd)).forEach(function (x) { if (x.t === 'conta') prox.push({ x: x, n: di }); }); }
+    var boxH = h('div');
+    function desenharHoje() {
+      boxH.textContent = '';
+      var feitosH = habs.filter(function (x) { return (marcas[x.id] || []).indexOf(hj) >= 0; }).length;
+      boxH.appendChild(h('div', { class: 'cab-sec' }, 'hoje', h('b', {}, cIt.length + (habs.length ? ' · ' + feitosH + '/' + habs.length + ' hábitos' : '')), h('a', { href: '#/calendario' }, 'calendário →')));
+      if (!cIt.length && !prox.length && !habs.length) boxH.appendChild(h('div', { class: 'mut peq', style: 'padding:6px 2px' }, 'nada marcado para hoje.'));
+      cIt.forEach(function (x) { boxH.appendChild(h('div', { class: 'tarefa-lin', onclick: x.hash ? function () { location.hash = x.hash; } : null }, PPT.icone(x.t === 'conta' ? 'financas' : x.t === 'viagem' ? 'viagem' : 'agenda', 16), h('div', { class: 'tx' }, (x.hora ? x.hora + '  ' : '') + x.tx + (x.t !== 'evento' ? ' · ' + (x.t === 'conta' ? 'conta vence hoje' : x.sub || x.t) : '')))); });
+      prox.forEach(function (p) { boxH.appendChild(h('div', { class: 'tarefa-lin' }, PPT.icone('financas', 16), h('div', { class: 'tx mut' }, p.x.tx + ' · vence ' + (p.n === 1 ? 'amanhã' : 'em ' + p.n + ' dias')))); });
+      habs.forEach(function (hb) {
+        var on = (marcas[hb.id] || []).indexOf(hj) >= 0;
+        boxH.appendChild(h('div', { class: 'tarefa-lin' + (on ? ' feito' : '') }, h('input', { type: 'checkbox', checked: on, 'aria-label': hb.nome, onchange: function (e) {
+          var ms = marcas[hb.id] = marcas[hb.id] || [], j = ms.indexOf(hj); if (e.target.checked && j < 0) ms.push(hj); else if (!e.target.checked && j >= 0) ms.splice(j, 1); store.set('habitos-marcas', marcas); desenharHoje(); } }),
+          h('div', { class: 'tx' }, hb.nome), h('span', { class: 'mut peq' }, 'hábito')));
+      });
     }
+    desenharHoje(); corpo.appendChild(boxH);
 
     // favoritos
     var fv = PP.favoritos().filter(function (id) { return PP.views[id]; });
     corpo.appendChild(h('div', { class: 'cab-sec' }, 'favoritos', h('b', {}, fv.length)));
-    if (fv.length) { var g = h('div', { class: 'grade' }); fv.forEach(function (id) { g.appendChild(cartao(id, 'inicio')); }); corpo.appendChild(g); }
+    if (fv.length) { var g = h('div', { class: 'grade lista' }); fv.forEach(function (id) { g.appendChild(cartao(id, 'inicio')); }); corpo.appendChild(g); }
     else corpo.appendChild(h('div', { class: 'vazio' }, 'toque na estrela de uma ferramenta para fixar aqui.'));
   }
 
@@ -215,9 +244,29 @@
     if (abaAtual === 'inicio') { /* o inicio tem o proprio cabecalho */ } else tela.appendChild(h('div', { class: 'topo' }, h('img', { src: 'icons/icon-192.png', alt: '' }), h('div', {}, h('b', {}, 'P PROJECT'), h('small', {}, NOMES[abaAtual]))));
     if (abaAtual === 'arquivos') { PP.abaArquivos(tela); return; }
     if (abaAtual === 'inicio') { desenharInicio(tela); return; }
-    var gr = h('div', { class: 'grade' });
-    PP.grupos[abaAtual].forEach(function (id) { gr.appendChild(cartao(id, abaAtual)); });
-    tela.appendChild(gr);
+    var aba = abaAtual, podeOcultar = aba !== 'mais', editar = false, ocultos = store.get('ocultos', []), favs = PP.favoritos();
+    var busca = h('input', { type: 'search', placeholder: 'buscar nesta aba…', 'aria-label': 'Buscar nesta aba', class: 'busca-aba' }), gr = h('div', { class: 'grade lista' }), rodape = h('div', { class: 'cab-sec' });
+    function pintar() {
+      var q = L.semAcento(busca.value.trim()), ids = PP.grupos[aba].slice(), nOc = 0;
+      ids.sort(function (a, b) { return (favs.indexOf(a) >= 0 ? 0 : 1) - (favs.indexOf(b) >= 0 ? 0 : 1); });
+      gr.textContent = ''; rodape.textContent = '';
+      ids.forEach(function (id) {
+        var oc = podeOcultar && ocultos.indexOf(id) >= 0; if (oc) nOc++;
+        if (oc && !editar && !q) return;
+        if (q && L.semAcento(PP.views[id].titulo).indexOf(q) < 0) return;
+        var c = cartao(id, aba);
+        if (editar) {
+          c.onclick = null; c.classList.toggle('oculto', oc);
+          var st = c.querySelector('.estrela'); if (st) st.remove();
+          c.appendChild(h('button', { class: 'b peq', onclick: function (e) { e.stopPropagation(); var i = ocultos.indexOf(id); if (i >= 0) ocultos.splice(i, 1); else ocultos.push(id); store.set('ocultos', ocultos); pintar(); } }, oc ? 'mostrar' : 'ocultar'));
+        }
+        gr.appendChild(c);
+      });
+      if (!gr.children.length) gr.appendChild(h('div', { class: 'vazio' }, q ? 'nada encontrado.' : 'tudo oculto.'));
+      if (podeOcultar && (nOc || editar)) rodape.appendChild(h('span', {}, editar ? 'editando a lista' : nOc + ' oculto(s)'));
+      if (podeOcultar) rodape.appendChild(h('a', { href: '#', onclick: function (e) { e.preventDefault(); editar = !editar; pintar(); } }, editar ? 'concluir' : 'editar lista'));
+    }
+    busca.addEventListener('input', pintar); tela.appendChild(busca); tela.appendChild(gr); tela.appendChild(rodape); pintar();
   }
 
   // ---------- avisos ----------

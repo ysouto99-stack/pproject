@@ -49,7 +49,6 @@
       el.appendChild(h('div', { class: 'painel' }, h('div', { class: 'lin' }, h('div', {}, h('label', { class: 'l' }, 'Tempos'), numSel), h('div', { class: 'fixo', style: 'margin-top:26px' }, '/'), h('div', {}, h('label', { class: 'l' }, 'Nota'), denSel)),
         h('label', { class: 'lin', style: 'margin-top:12px' }, subCk, h('span', {}, 'Subdivisão (meia batida)')), h('button', { class: 'b', style: 'width:100%;margin-top:12px;min-height:54px', onclick: function () { var n = tap.add(Date.now()); if (n) mudar(n); } }, 'TAP (toque no ritmo)')));
       el.appendChild(h('div', { class: 'lin' }, go));
-      el.appendChild(h('p', { class: 'mut peq centro' }, 'O som sai pelo alto-falante do celular. Se não ouvir nada, confira o volume de mídia e o modo silencioso.'));
       texto(); desenharBolas(-1);
       return function () { parar(); };
     }
@@ -194,7 +193,7 @@ var bAuto = h('button', { class: 'b' }, 'Automático'), bGui = h('button', { cla
         var ult = store.get('cifras-ultima', null), uc = ult && cifras.pegar(ult);
         cont.textContent = tot + (tot === 1 ? ' cifra' : ' cifras') + (uc ? ' · última tocada: ' + uc.titulo : ''); cont.onclick = uc ? function () { location.hash = '#/cifras/' + uc.id; } : null;
         lista.textContent = '';
-        if (!l.length) lista.appendChild(h('div', { class: 'vazio' }, tot ? 'Nada encontrado.' : 'Nenhuma cifra ainda. Use "+ Nova" para colar uma cifra ou "Importar" para trazer arquivos .txt.'));
+        if (!l.length && tot) lista.appendChild(h('div', { class: 'vazio' }, 'Nada encontrado.'));
         l.forEach(function (c) {
           lista.appendChild(h('div', { class: 'item', onclick: function () { location.hash = '#/cifras/' + c.id; } }, h('div', { style: 'font-size:20px' }, c.fav ? '*' : ' '),
             h('div', { class: 'tx' }, h('b', {}, c.titulo), h('div', { class: 'sub' }, [c.artista, c.tags ? '[' + c.tags + ']' : ''].filter(Boolean).join(' · ')))));
